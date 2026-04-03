@@ -1,6 +1,7 @@
-/// A pluggable spaced repetition engine for Flutter.
+/// Pluggable spaced repetition (SRS) for Dart and Flutter.
 ///
-/// Ships with FSRS-6 algorithm and multiple study type adapters.
+/// Exports [SRSEngine], [FSRS6Algorithm], [StudySession], adapters, models, and
+/// storage abstractions. For tests, use `package:dart_srs/testing.dart`.
 library;
 
 // Core

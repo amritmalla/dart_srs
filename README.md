@@ -1,39 +1,189 @@
-<!-- 
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# dart_srs
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages). 
+A **pluggable spaced repetition (SRS) engine** for Dart and Flutter. It ships with an **FSRS-6**-style scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages). 
--->
+The package is **storage-agnostic**: you implement `CardStateStore` (SQLite, Hive, REST, etc.) and plug it into `SRSEngine`.
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+**Repository:** [github.com/AmritMalla/dart_srs](https://github.com/AmritMalla/dart_srs)
+
+## Requirements
+
+- Dart SDK **^3.10.7** (see `pubspec.yaml`)
+
+## Installation
+
+Add `dart_srs` to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  dart_srs:
+    path: ../dart_srs   # local clone
+```
+
+Or depend on Git directly (useful before the package is on pub.dev):
+
+```yaml
+dependencies:
+  dart_srs:
+    git:
+      url: https://github.com/AmritMalla/dart_srs.git
+      ref: main        # or a tag / commit SHA
+```
+
+For a published package on [pub.dev](https://pub.dev), use the version constraint shown there instead of `path:` or `git:`.
+
+Then run:
+
+```bash
+dart pub get
+```
 
 ## Features
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+- **`SRSAlgorithm`** — implement your own scheduler; **`FSRS6Algorithm`** is the built-in default with **`FSRS6Config`** (21 weights, learning/relearning steps, desired retention, fuzzing, etc.).
+- **`SRSEngine<T>`** — coordinates algorithm + **`StudyTypeAdapter<T>`** + **`CardStateStore`**; maps typed outcomes to **`SRSRating`** and persists **`SRSCardState`**.
+- **`StudySession`** — queue-based session with **`RequeuingStrategy`** (default requeues **Again** and some **Hard**/**Good** learning cases).
+- **Scheduling preview** — human-readable intervals for all four ratings (`SchedulingPreview`).
+- **Optional `ReviewLogger`** — audit trail via **`ReviewLog`** (failures in logging are swallowed so reviews still complete).
+- **Testing** — import `package:dart_srs/testing.dart` for **`InMemoryCardStateStore`**.
 
-## Getting started
+## Quick start
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder. 
+Full runnable sample: [`example/example.dart`](example/example.dart).
 
 ```dart
-const like = 'sample';
+import 'package:dart_srs/dart_srs.dart';
+import 'package:dart_srs/testing.dart';
+
+Future<void> main() async {
+  final algorithm = FSRS6Algorithm(config: FSRS6Config());
+  final store = InMemoryCardStateStore();
+
+  await store.saveCardState(algorithm.getInitialCardState('word_1'));
+
+  final engine = SRSEngine<FlashcardOutcome>(
+    algorithm: algorithm,
+    adapter: const FlashcardAdapter(),
+    store: store,
+  );
+
+  final next = await engine.reviewCard(
+    'word_1',
+    const FlashcardOutcome(rating: SRSRating.good),
+  );
+  // Use next.dueDate, next.cardPhase, next.stability, etc.
+}
 ```
 
-## Additional information
+### Study session
 
-TODO: Tell users more about the package: where to find more information, how to 
-contribute to the package, how to file issues, what response they can expect 
-from the package authors, and more.
+```dart
+final session = engine.createSession(['id_a', 'id_b', 'id_c']);
+await session.start();
+
+while (session.state == SessionState.active) {
+  final card = session.currentCard!;
+  // Show card to the user, then:
+  await session.submitReview(SRSRating.good);
+}
+
+final summary = session.result; // stats, duration, cardsReviewed
+```
+
+### Scheduling buttons (preview)
+
+```dart
+final preview = await engine.getSchedulingPreview('word_1');
+// preview.againInterval, .hardInterval, .goodInterval, .easyInterval (strings)
+// preview.againDays, … (numeric days from now)
+```
+
+## Architecture
+
+| Piece | Role |
+|--------|------|
+| `SRSAlgorithm` | Given current `SRSCardState` + `SRSRating`, returns the next state. |
+| `SRSEngine` | Loads state from store, runs adapter + algorithm, saves state, optional logging. |
+| `StudyTypeAdapter<T>` | Maps your UI outcome type `T` to `SRSRating` (Again / Hard / Good / Easy). |
+| `CardStateStore` | Persistence for `SRSCardState` (due queries, bulk load by id, etc.). |
+| `StudySession` | In-memory queue over a fixed id list; calls algorithm + store per rating. |
+
+Ratings align with common SRS UIs: **`SRSRating.again`**, **`hard`**, **`good`**, **`easy`**. Card lifecycle phases are **`CardPhase`**: `newCard`, `learning`, `review`, `relearning`.
+
+## Built-in adapters and outcomes
+
+| Adapter | Outcome type | Notes |
+|---------|----------------|-------|
+| `FlashcardAdapter` | `FlashcardOutcome` | User picks the rating directly. |
+| `MCQAdapter` | `MCQOutcome` | Maps correctness + response time + option count to a rating. |
+| `TypingAdapter` | `TypingOutcome` | Uses `TypingAccuracy` (exact / close / wrong). |
+| `TrueFalseAdapter` | `TrueFalseOutcome` | Similar heuristics to MCQ-style timing. |
+
+Implement **`StudyTypeAdapter<MyOutcome>`** for custom modalities.
+
+## Configuration (FSRS-6)
+
+`FSRS6Config` validates on construction:
+
+- **`weights`** — exactly **21** doubles (defaults in `FSRS6Constants.defaultWeights`).
+- **`desiredRetention`** — in `(0.0, 1.0)`; default `0.9`.
+- **`learningSteps`** / **`relearningSteps`** — positive minute-based steps (see defaults in `FSRS6Constants`).
+- **`maximumInterval`**, **`graduatingInterval`**, **`easyInterval`**, **`enableFuzzing`**.
+
+Invalid values throw **`InvalidConfigurationException`**.
+
+## Implementing storage
+
+Implement **`CardStateStore`** with your database or backend. You must support:
+
+- `getCardState` / `saveCardState` / `saveCardStates`
+- `getDueCards(DateTime now)` — cards that are not new and `dueDate` is before `now`
+- `getNewCards(int limit)` — cards in `CardPhase.newCard`
+- `getCardsByIds` — order should match how you want the session queue built (the session uses the list returned; missing ids are omitted)
+- `deleteCardState`
+
+See **[doc/integration.md](doc/integration.md)** for integration notes and edge cases.
+
+## Testing
+
+```dart
+import 'package:dart_srs/testing.dart';
+
+final store = InMemoryCardStateStore();
+store.seed([/* SRSCardState ... */]);
+store.clear();
+```
+
+`InMemoryCardStateStore` is intended for **tests and demos**, not production persistence.
+
+## Exceptions
+
+| Type | Typical cause |
+|------|----------------|
+| `CardNotFoundException` | Engine asked for a missing `cardId`. |
+| `SessionStateException` | Invalid session transition (e.g. submit after complete). |
+| `InvalidConfigurationException` | Bad `FSRS6Config`. |
+
+## Documentation
+
+- **[doc/integration.md](doc/integration.md)** — storage, sessions, custom adapters, algorithms.
+- **API reference** — run `dart doc` in this package to generate HTML docs from source.
+
+## Development
+
+```bash
+dart pub get
+dart analyze
+dart test
+dart run example/example.dart
+```
+
+## Publishing checklist
+
+- **`repository`** / **`homepage`** / **`issue_tracker`** are set in `pubspec.yaml` for this repo.
+- Add a **LICENSE** file if you intend to publish on pub.dev.
+- Keep **`CHANGELOG.md`** updated with semver notes.
+
+## References
+
+- FSRS family of algorithms (weights and behavior are configured via `FSRS6Config`; tune weights for your dataset when optimizing retention).

@@ -1,7 +1,18 @@
 name: dart_srs
-description: A starting point for Dart libraries or applications.
+description: >
+  Pluggable spaced repetition engine with FSRS-6 scheduling, study-type adapters,
+  optional review logging, and session support. Storage-agnostic (bring your own CardStateStore).
 version: 1.0.0
-# repository: https://github.com/my_org/my_repo
+repository: https://github.com/AmritMalla/dart_srs
+homepage: https://github.com/AmritMalla/dart_srs#readme
+issue_tracker: https://github.com/AmritMalla/dart_srs/issues
+
+topics:
+  - spaced-repetition
+  - srs
+  - fsrs
+  - flashcards
+  - learning
 
 environment:
   sdk: ^3.10.7
