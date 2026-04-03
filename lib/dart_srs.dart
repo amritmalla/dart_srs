@@ -1,0 +1,43 @@
+/// A pluggable spaced repetition engine for Flutter.
+///
+/// Ships with FSRS-6 algorithm and multiple study type adapters.
+library;
+
+// Core
+export 'src/core/srs_engine.dart';
+export 'src/core/srs_algorithm.dart';
+export 'src/core/srs_rating.dart';
+
+// Algorithms
+export 'src/algorithms/fsrs6/fsrs6_algorithm.dart';
+export 'src/algorithms/fsrs6/fsrs6_config.dart';
+export 'src/algorithms/fsrs6/fsrs6_constants.dart';
+
+// Study Type Adapters
+export 'src/study_types/study_type_adapter.dart';
+export 'src/study_types/flashcard_adapter.dart';
+export 'src/study_types/mcq_adapter.dart';
+export 'src/study_types/typing_adapter.dart';
+export 'src/study_types/true_false_adapter.dart';
+
+// Models
+export 'src/models/srs_card_state.dart';
+export 'src/models/scheduling_preview.dart';
+export 'src/models/review_log.dart';
+export 'src/models/session_stats.dart';
+export 'src/models/session_result.dart';
+export 'src/models/outcomes.dart';
+
+// Session
+export 'src/session/study_session.dart';
+export 'src/session/requeuing_strategy.dart';
+
+// Storage
+export 'src/storage/card_state_store.dart';
+export 'src/storage/review_logger.dart';
+
+// Utils
+export 'src/utils/interval_formatter.dart';
+
+// Exceptions
+export 'src/exceptions/srs_exceptions.dart';
