@@ -1,6 +1,6 @@
 # dart_srs
 
-A **pluggable spaced repetition (SRS) engine** for Dart and Flutter. It ships with an **FSRS-6**-style scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
+A **pluggable spaced repetition (SRS) engine** for **Dart** (no Flutter SDK required). Use it from Flutter apps, servers, or CLI tools. It ships with an **FSRS-6**-style scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
 
 The package is **storage-agnostic**: you implement `CardStateStore` (SQLite, Hive, REST, etc.) and plug it into `SRSEngine`.
 
@@ -142,7 +142,7 @@ Implement **`CardStateStore`** with your database or backend. You must support:
 - `getCardsByIds` — order should match how you want the session queue built (the session uses the list returned; missing ids are omitted)
 - `deleteCardState`
 
-See **[doc/integration.md](doc/integration.md)** for integration notes and edge cases.
+See the **[docs/](docs/README.md)** folder for split guides (storage, engine vs session, adapters, FSRS-6, testing).
 
 ## Testing
 
@@ -166,8 +166,8 @@ store.clear();
 
 ## Documentation
 
-- **[doc/integration.md](doc/integration.md)** — storage, sessions, custom adapters, algorithms.
-- **API reference** — run `dart doc` in this package to generate HTML docs from source.
+- **[docs/README.md](docs/README.md)** — index of topic guides (overview, installation, architecture, storage, engine/session, adapters, FSRS-6, testing, exceptions).
+- **API reference** — run `dart doc` in this package; HTML is emitted under `doc/api/`.
 
 ## Development
 

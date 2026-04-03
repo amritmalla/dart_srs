@@ -1,4 +1,4 @@
 ## 1.0.0
 
 - Initial version.
-- Documentation: README, pubspec description/topics, and [doc/integration.md](doc/integration.md) for integrators.
+- Documentation: README, pubspec metadata, and split guides under [docs/](docs/README.md) (Dart-first; prose moved from single `doc/integration.md`).

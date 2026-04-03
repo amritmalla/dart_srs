@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter/Dart, flutter_test for testing. No external dependencies beyond Flutter SDK.
 
-**Spec:** `docs/DART_SRS_PACKAGE_ANALYSIS.md`
+**Spec / user docs:** split guides in [docs/README.md](../README.md) (overview, architecture, storage, engine/session, adapters, FSRS-6, etc.).
 
 ---
 
