@@ -26,7 +26,7 @@ This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs: ^1.0.0
+  dart_srs: ^1.0.1
 ```
 
 Alternatively, you can depend on Git directly:

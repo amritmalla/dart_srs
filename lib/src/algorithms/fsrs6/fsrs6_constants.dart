@@ -1,6 +1,8 @@
+/// Constants representing the default configuration parameters for the FSRS-6 algorithm.
 class FSRS6Constants {
   FSRS6Constants._();
 
+  /// The default set of 21 weights used by the FSRS-6 model.
   static const List<double> defaultWeights = [
     0.212,
     1.2931,
@@ -25,11 +27,24 @@ class FSRS6Constants {
     0.1542,
   ];
 
+  /// The default target desired retention rate (e.g. 0.9 for 90% target retention).
   static const double defaultDesiredRetention = 0.9;
+
+  /// The default maximum schedule interval in days (approx. 100 years).
   static const int defaultMaximumInterval = 36500;
+
+  /// The default learning queue steps in seconds.
   static const List<int> defaultLearningSteps = [60, 600];
+
+  /// The default relearning queue steps in seconds.
   static const List<int> defaultRelearningSteps = [600];
+
+  /// The default graduating interval in days when a card transitions from learning to review.
   static const int defaultGraduatingInterval = 1;
+
+  /// The default interval in days when grading a card as Easy during learning.
   static const int defaultEasyInterval = 4;
+
+  /// The default setting for whether interval fuzzing (random variance) is enabled.
   static const bool defaultEnableFuzzing = true;
 }

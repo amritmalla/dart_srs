@@ -1,16 +1,38 @@
 import '../../exceptions/srs_exceptions.dart';
 import 'fsrs6_constants.dart';
 
+/// Configuration settings for the FSRS-6 scheduler algorithm.
+///
+/// Contains weights, desired retention target, learning queue steps, intervals,
+/// and flags for enabling fuzzing. Validates config parameter boundaries on construction.
 class FSRS6Config {
+  /// The 21 weights used by the FSRS-6 formula to calculate stability, difficulty, and intervals.
   final List<double> weights;
+
+  /// The target memory retention rate, in the range `(0.0, 1.0)`. Defaults to `0.9`.
   final double desiredRetention;
+
+  /// The absolute maximum schedule interval in days. Defaults to `36500` (about 100 years).
   final int maximumInterval;
+
+  /// The learning step durations in seconds for cards in the learning phase.
   final List<int> learningSteps;
+
+  /// The learning step durations in seconds for cards in the relearning phase.
   final List<int> relearningSteps;
+
+  /// The interval in days when a card graduates from the learning phase to review.
   final int graduatingInterval;
+
+  /// The interval in days applied when grading a card as Easy during the learning phase.
   final int easyInterval;
+
+  /// Whether to apply slight random variation (fuzzing) to intervals to smooth out review load.
   final bool enableFuzzing;
 
+  /// Creates a configuration instance for FSRS-6 with optional custom settings.
+  ///
+  /// Throws [InvalidConfigurationException] if boundary validation fails.
   FSRS6Config({
     List<double>? weights,
     this.desiredRetention = FSRS6Constants.defaultDesiredRetention,

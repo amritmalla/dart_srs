@@ -1,6 +1,8 @@
+/// Helper class to format days-based review intervals into concise, human-readable strings.
 class IntervalFormatter {
   IntervalFormatter._();
 
+  /// Formats [days] (or fraction of days) into a concise string representation (e.g. '10s', '15m', '4h', '3d', '2mo', '1y').
   static String format(double days) {
     if (days <= 0) return '0s';
 

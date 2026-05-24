@@ -9,12 +9,24 @@ import '../storage/card_state_store.dart';
 import '../storage/review_logger.dart';
 import '../study_types/study_type_adapter.dart';
 
+/// The central engine coordinating the spaced repetition algorithm, study type adapters, and storage.
+///
+/// Use [SRSEngine] to review individual cards, retrieve due cards, get scheduling previews,
+/// or create study sessions.
 class SRSEngine<T> {
+  /// The spaced repetition scheduling algorithm instance.
   final SRSAlgorithm algorithm;
+
+  /// The adapter mapping study outcome type [T] to rating values.
   final StudyTypeAdapter<T> adapter;
+
+  /// The backing store managing card state persistence.
   final CardStateStore store;
+
+  /// An optional logger to record card review history.
   final ReviewLogger? reviewLogger;
 
+  /// Creates an [SRSEngine] with an algorithm, adapter, store, and optional review logger.
   SRSEngine({
     required this.algorithm,
     required this.adapter,
@@ -22,6 +34,10 @@ class SRSEngine<T> {
     this.reviewLogger,
   });
 
+  /// Submits a review outcome for [cardId], updates card state, and persists changes.
+  ///
+  /// Optionally logs the review if [reviewLogger] is configured.
+  /// Throws [CardNotFoundException] if the card does not exist in the store.
   Future<SRSCardState> reviewCard(String cardId, T outcome) async {
     final currentState = await store.getCardState(cardId);
     if (currentState == null) throw CardNotFoundException(cardId);
@@ -51,14 +67,21 @@ class SRSEngine<T> {
     return updatedState;
   }
 
+  /// Retrieves all cards whose review `dueDate` is now or in the past.
   Future<List<SRSCardState>> getDueCards() => store.getDueCards(DateTime.now());
 
+  /// Returns a [SchedulingPreview] predicting intervals for all ratings for the card [cardId].
+  ///
+  /// Throws [CardNotFoundException] if the card is not found.
   Future<SchedulingPreview> getSchedulingPreview(String cardId) async {
     final state = await store.getCardState(cardId);
     if (state == null) throw CardNotFoundException(cardId);
     return algorithm.getSchedulingPreview(state);
   }
 
+  /// Creates a [StudySession] to review a specified list of [cardIds].
+  ///
+  /// Optionally accepts a custom [requeueingStrategy].
   StudySession createSession(
     List<String> cardIds, {
     RequeuingStrategy? requeueingStrategy,

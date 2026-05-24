@@ -7,7 +7,12 @@ import '../../models/srs_card_state.dart';
 import '../../utils/interval_formatter.dart';
 import 'fsrs6_config.dart';
 
+/// A spaced repetition scheduling algorithm implementing the FSRS-6 scheduler logic.
+///
+/// It manages card stability, difficulty, and recall probability calculation according
+/// to the FSRS-6 mathematical formula.
 class FSRS6Algorithm implements SRSAlgorithm {
+  /// The configuration settings for this algorithm instance.
   final FSRS6Config config;
   final Random _random;
 
@@ -15,6 +20,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
   late final double _decay; // -w20
   late final double _factor; // 0.9^(1/decay) - 1
 
+  /// Creates an [FSRS6Algorithm] scheduler with a configuration and optional custom random seed.
   FSRS6Algorithm({required this.config, Random? random})
     : _random = random ?? Random() {
     _decay = -config.weights[20];

@@ -1,20 +1,47 @@
 import '../core/srs_rating.dart';
 
+/// Represents the scheduling state of a single card in the spaced repetition system.
 class SRSCardState {
+  /// The unique identifier of the card.
   final String cardId;
+
+  /// The memory stability, indicating estimated days before recall probability drops below target retention.
   final double stability;
+
+  /// The difficulty of the card, in the range `[1.0, 10.0]`.
   final double difficulty;
+
+  /// The current phase of the card (e.g. new, learning, review, relearning).
   final CardPhase cardPhase;
+
+  /// The next scheduled review date and time.
   final DateTime dueDate;
+
+  /// The date and time of the last completed review, if any.
   final DateTime? lastReview;
+
+  /// The number of days elapsed between the last review and the current review.
   final int elapsedDays;
+
+  /// The number of days scheduled for the current interval.
   final int scheduledDays;
+
+  /// The total number of successful recall reviews (repetition count).
   final int reps;
+
+  /// The total number of times the card was forgotten (forgetting count).
   final int lapses;
+
+  /// The total number of reviews of any rating completed for this card.
   final int totalReviews;
+
+  /// The current index in the learning/relearning steps sequence.
   final int learningStepIndex;
+
+  /// Optional custom metadata attached to the card state.
   final Map<String, dynamic>? metadata;
 
+  /// Creates an [SRSCardState] representing the scheduling state of a card.
   SRSCardState({
     required this.cardId,
     this.stability = 0.0,
@@ -31,12 +58,22 @@ class SRSCardState {
     this.metadata,
   }) : dueDate = dueDate ?? DateTime.now();
 
+  /// Whether the card's `dueDate` is in the past.
   bool get isDue => DateTime.now().isAfter(dueDate);
+
+  /// Whether the card has never been reviewed.
   bool get isNew => cardPhase == CardPhase.newCard;
+
+  /// Whether the card is in the learning phase.
   bool get isLearning => cardPhase == CardPhase.learning;
+
+  /// Whether the card is in the graduated review phase.
   bool get isReview => cardPhase == CardPhase.review;
+
+  /// Whether the card is in the relearning phase after being forgotten.
   bool get isRelearning => cardPhase == CardPhase.relearning;
 
+  /// Returns a copy of this card state with the given fields replaced.
   SRSCardState copyWith({
     String? cardId,
     double? stability,

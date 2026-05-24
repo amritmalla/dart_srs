@@ -2,10 +2,17 @@ import '../core/srs_rating.dart';
 import '../models/outcomes.dart';
 import 'study_type_adapter.dart';
 
+/// A [StudyTypeAdapter] for Multiple Choice Question (MCQ) study flows.
+///
+/// Maps correctness, response time, and the number of options to an [SRSRating] grade.
 class MCQAdapter implements StudyTypeAdapter<MCQOutcome> {
+  /// The base average response time in milliseconds used to threshold ratings.
   final int averageResponseTimeMs;
+
+  /// The factor weight applied based on options count to adjust response time thresholds.
   final double optionsWeight;
 
+  /// Creates a constant [MCQAdapter] with adjustable response thresholds.
   const MCQAdapter({
     this.averageResponseTimeMs = 10000,
     this.optionsWeight = 0.1,

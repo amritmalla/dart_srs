@@ -11,8 +11,25 @@ import '../storage/card_state_store.dart';
 import '../storage/review_logger.dart';
 import 'requeuing_strategy.dart';
 
-enum SessionState { notStarted, active, paused, completed }
+/// The states of a study session.
+enum SessionState {
+  /// The session is created but has not been started.
+  notStarted,
 
+  /// The session is active and cards can be reviewed.
+  active,
+
+  /// The session timer and activities are temporarily paused.
+  paused,
+
+  /// The session is finished and statistics are locked.
+  completed,
+}
+
+/// A stateful helper managing linear card review flows in a study session.
+///
+/// It handles card queuing, timings, requeuing policies, logs, and accumulates
+/// live statistics until completion.
 class StudySession {
   final List<String> _cardIds;
   final SRSAlgorithm _algorithm;
@@ -29,6 +46,7 @@ class StudySession {
   DateTime? _cardShownAt;
   bool _isSubmitting = false;
 
+  /// Creates a [StudySession] with card identifiers, an algorithm, store, and strategies.
   StudySession({
     required List<String> cardIds,
     required SRSAlgorithm algorithm,
@@ -41,11 +59,19 @@ class StudySession {
        _requeueingStrategy = requeueingStrategy,
        _reviewLogger = reviewLogger;
 
+  /// The current state of the session.
   SessionState get state => _state;
+
+  /// The current card at the front of the study queue.
   SRSCardState? get currentCard => _queue.isNotEmpty ? _queue.first : null;
+
+  /// The accumulated study stats.
   SessionStats get stats => _stats;
+
+  /// The number of remaining reviews left in the queue.
   int get remainingCards => _queue.length;
 
+  /// The final [SessionResult] if the session is completed, otherwise `null`.
   SessionResult? get result {
     if (_state != SessionState.completed) return null;
     return SessionResult(
@@ -57,6 +83,9 @@ class StudySession {
     );
   }
 
+  /// Starts the session, loads card states from the store, and transitions state to active.
+  ///
+  /// Throws [SessionStateException] if the session has already been started.
   Future<void> start() async {
     if (_state != SessionState.notStarted) {
       throw const SessionStateException(
@@ -91,6 +120,10 @@ class StudySession {
     _state = SessionState.active;
   }
 
+  /// Submits the user's review [rating] for the [currentCard], updates state, and advances.
+  ///
+  /// Requeues the card if dictated by the [RequeuingStrategy].
+  /// Throws [SessionStateException] if the session is not active.
   Future<void> submitReview(SRSRating rating) async {
     if (_state == SessionState.completed) {
       throw const SessionStateException(
@@ -157,6 +190,9 @@ class StudySession {
     }
   }
 
+  /// Pauses the session, halting study activities.
+  ///
+  /// Throws [SessionStateException] if the session is not active.
   void pause() {
     if (_state != SessionState.active) {
       throw const SessionStateException('Can only pause an active session.');
@@ -164,6 +200,9 @@ class StudySession {
     _state = SessionState.paused;
   }
 
+  /// Resumes a paused session, restarting timers.
+  ///
+  /// Throws [SessionStateException] if the session is not paused.
   void resume() {
     if (_state != SessionState.paused) {
       throw const SessionStateException('Can only resume a paused session.');

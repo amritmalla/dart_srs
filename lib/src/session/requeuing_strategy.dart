@@ -1,7 +1,9 @@
 import '../core/srs_rating.dart';
 import '../models/srs_card_state.dart';
 
+/// Interface for determining whether a card should be requeued in the current study session queue after a review.
 abstract class RequeuingStrategy {
+  /// Returns `true` if the card with the given [updatedState] and review [rating] should be requeued.
   bool shouldRequeue(
     SRSCardState updatedState,
     SRSRating rating, {
@@ -9,7 +11,12 @@ abstract class RequeuingStrategy {
   });
 }
 
+/// The default requeuing strategy.
+///
+/// Requeues cards graded as Again, learning/relearning cards graded as Hard,
+/// and Good cards that have not yet reached the final learning step.
 class DefaultRequeuingStrategy implements RequeuingStrategy {
+  /// Creates a constant [DefaultRequeuingStrategy].
   const DefaultRequeuingStrategy();
 
   @override
