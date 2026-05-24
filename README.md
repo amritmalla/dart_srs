@@ -1,10 +1,14 @@
 # dart_srs
 
+[![Pub Version](https://img.shields.io/pub/v/dart_srs.svg)](https://pub.dev/packages/dart_srs)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Pub Points](https://img.shields.io/pub/points/dart_srs.svg)](https://pub.dev/packages/dart_srs)
+
 A **pluggable spaced repetition (SRS) engine** for **Dart** (no Flutter SDK required). Use it from Flutter apps, servers, or CLI tools. It ships with an **FSRS-6**-style scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
 
 The package is **storage-agnostic**: you implement `CardStateStore` (SQLite, Hive, REST, etc.) and plug it into `SRSEngine`.
 
-**Repository:** [github.com/AmritMalla/dart_srs](https://github.com/AmritMalla/dart_srs)
+**Repository:** [github.com/amritmalla/dart_srs](https://github.com/amritmalla/dart_srs)
 
 ## Requirements
 
@@ -12,30 +16,27 @@ The package is **storage-agnostic**: you implement `CardStateStore` (SQLite, Hiv
 
 ## Installation
 
-Add `dart_srs` to your `pubspec.yaml`:
+Add `dart_srs` to your project:
+
+```bash
+dart pub add dart_srs
+```
+
+This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs:
-    path: ../dart_srs   # local clone
+  dart_srs: ^1.0.0
 ```
 
-Or depend on Git directly (useful before the package is on pub.dev):
+Alternatively, you can depend on Git directly:
 
 ```yaml
 dependencies:
   dart_srs:
     git:
-      url: https://github.com/AmritMalla/dart_srs.git
-      ref: main        # or a tag / commit SHA
-```
-
-For a published package on [pub.dev](https://pub.dev), use the version constraint shown there instead of `path:` or `git:`.
-
-Then run:
-
-```bash
-dart pub get
+      url: https://github.com/amritmalla/dart_srs.git
+      ref: main
 ```
 
 ## Features
@@ -177,12 +178,6 @@ dart analyze
 dart test
 dart run example/example.dart
 ```
-
-## Publishing checklist
-
-- **`repository`** / **`homepage`** / **`issue_tracker`** are set in `pubspec.yaml` for this repo.
-- Add a **LICENSE** file if you intend to publish on pub.dev.
-- Keep **`CHANGELOG.md`** updated with semver notes.
 
 ## References
 

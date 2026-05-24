@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Documentation: Update README.md with pub.dev installation instructions, add badges, and remove internal publication checklist.
+- Package preparation: Restructured documentation directories (moved guides from `docs/` to `doc/`), added MIT license, and resolved a static analysis warning.
+
 ## 1.0.0
 
 - Initial version.
