@@ -5,7 +5,10 @@ void main() {
   group('IntervalFormatter.format', () {
     test('formats seconds for intervals < 1 minute', () {
       expect(IntervalFormatter.format(0.0005), '43s'); // 0.0005 days = 43.2s
-      expect(IntervalFormatter.format(0.0007), '1m'); // 0.0007 days = 60.48s rounds to 1m
+      expect(
+        IntervalFormatter.format(0.0007),
+        '1m',
+      ); // 0.0007 days = 60.48s rounds to 1m
     });
 
     test('formats minutes for intervals < 1 hour', () {

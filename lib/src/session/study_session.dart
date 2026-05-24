@@ -35,11 +35,11 @@ class StudySession {
     required CardStateStore store,
     required RequeuingStrategy requeueingStrategy,
     ReviewLogger? reviewLogger,
-  })  : _cardIds = cardIds,
-        _algorithm = algorithm,
-        _store = store,
-        _requeueingStrategy = requeueingStrategy,
-        _reviewLogger = reviewLogger;
+  }) : _cardIds = cardIds,
+       _algorithm = algorithm,
+       _store = store,
+       _requeueingStrategy = requeueingStrategy,
+       _reviewLogger = reviewLogger;
 
   SessionState get state => _state;
   SRSCardState? get currentCard => _queue.isNotEmpty ? _queue.first : null;
@@ -59,7 +59,9 @@ class StudySession {
 
   Future<void> start() async {
     if (_state != SessionState.notStarted) {
-      throw const SessionStateException('Session can only be started from notStarted state.');
+      throw const SessionStateException(
+        'Session can only be started from notStarted state.',
+      );
     }
     if (_cardIds.isEmpty) {
       _startedAt = DateTime.now();
@@ -81,30 +83,38 @@ class StudySession {
     _startedAt = DateTime.now();
     _cardShownAt = _startedAt;
     _stats = _stats.copyWith(
-        totalCards: cards.length,
-        newCards: newCount,
-        reviewCards: reviewCount,
-        startedAt: _startedAt);
+      totalCards: cards.length,
+      newCards: newCount,
+      reviewCards: reviewCount,
+      startedAt: _startedAt,
+    );
     _state = SessionState.active;
   }
 
   Future<void> submitReview(SRSRating rating) async {
     if (_state == SessionState.completed) {
-      throw const SessionStateException('Cannot submit review on a completed session.');
+      throw const SessionStateException(
+        'Cannot submit review on a completed session.',
+      );
     }
     if (_state != SessionState.active) {
-      throw const SessionStateException('Session must be active to submit reviews.');
+      throw const SessionStateException(
+        'Session must be active to submit reviews.',
+      );
     }
     if (_isSubmitting) return;
     _isSubmitting = true;
     try {
       final currentCard = _queue.removeFirst();
       final now = DateTime.now();
-      final cardTimeSeconds =
-          _cardShownAt != null ? now.difference(_cardShownAt!).inSeconds : 0;
+      final cardTimeSeconds = _cardShownAt != null
+          ? now.difference(_cardShownAt!).inSeconds
+          : 0;
       final previousState = currentCard;
-      final updatedState =
-          _algorithm.calculateNextReview(currentState: currentCard, rating: rating);
+      final updatedState = _algorithm.calculateNextReview(
+        currentState: currentCard,
+        rating: rating,
+      );
       await _store.saveCardState(updatedState);
       final logger = _reviewLogger;
       if (logger != null) {

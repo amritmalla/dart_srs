@@ -10,35 +10,89 @@ void main() {
     test('again always requeues regardless of phase', () {
       for (final phase in CardPhase.values) {
         final card = SRSCardState(cardId: 'c', cardPhase: phase);
-        expect(strategy.shouldRequeue(card, SRSRating.again), true, reason: 'again + $phase should requeue');
+        expect(
+          strategy.shouldRequeue(card, SRSRating.again),
+          true,
+          reason: 'again + $phase should requeue',
+        );
       }
     });
 
     test('hard requeues learning and relearning', () {
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.learning), SRSRating.hard), true);
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.relearning), SRSRating.hard), true);
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(cardId: 'c', cardPhase: CardPhase.learning),
+          SRSRating.hard,
+        ),
+        true,
+      );
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(cardId: 'c', cardPhase: CardPhase.relearning),
+          SRSRating.hard,
+        ),
+        true,
+      );
     });
 
     test('hard does not requeue review', () {
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.review), SRSRating.hard), false);
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(cardId: 'c', cardPhase: CardPhase.review),
+          SRSRating.hard,
+        ),
+        false,
+      );
     });
 
     test('good requeues learning (not at final step)', () {
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.learning, learningStepIndex: 0), SRSRating.good, totalLearningSteps: 2), true);
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(
+            cardId: 'c',
+            cardPhase: CardPhase.learning,
+            learningStepIndex: 0,
+          ),
+          SRSRating.good,
+          totalLearningSteps: 2,
+        ),
+        true,
+      );
     });
 
     test('good does not requeue learning at final step', () {
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.learning, learningStepIndex: 1), SRSRating.good, totalLearningSteps: 2), false);
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(
+            cardId: 'c',
+            cardPhase: CardPhase.learning,
+            learningStepIndex: 1,
+          ),
+          SRSRating.good,
+          totalLearningSteps: 2,
+        ),
+        false,
+      );
     });
 
     test('good does not requeue review', () {
-      expect(strategy.shouldRequeue(SRSCardState(cardId: 'c', cardPhase: CardPhase.review), SRSRating.good), false);
+      expect(
+        strategy.shouldRequeue(
+          SRSCardState(cardId: 'c', cardPhase: CardPhase.review),
+          SRSRating.good,
+        ),
+        false,
+      );
     });
 
     test('easy never requeues', () {
       for (final phase in CardPhase.values) {
         final card = SRSCardState(cardId: 'c', cardPhase: phase);
-        expect(strategy.shouldRequeue(card, SRSRating.easy), false, reason: 'easy + $phase should not requeue');
+        expect(
+          strategy.shouldRequeue(card, SRSRating.easy),
+          false,
+          reason: 'easy + $phase should not requeue',
+        );
       }
     });
   });

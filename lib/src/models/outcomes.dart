@@ -11,7 +11,11 @@ class MCQOutcome {
   final bool isCorrect;
   final int responseTimeMs;
   final int optionsCount;
-  const MCQOutcome({required this.isCorrect, required this.responseTimeMs, required this.optionsCount});
+  const MCQOutcome({
+    required this.isCorrect,
+    required this.responseTimeMs,
+    required this.optionsCount,
+  });
 }
 
 class TypingOutcome {
@@ -23,5 +27,8 @@ class TypingOutcome {
 class TrueFalseOutcome {
   final bool isCorrect;
   final int responseTimeMs;
-  const TrueFalseOutcome({required this.isCorrect, required this.responseTimeMs});
+  const TrueFalseOutcome({
+    required this.isCorrect,
+    required this.responseTimeMs,
+  });
 }

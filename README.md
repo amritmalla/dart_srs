@@ -142,7 +142,7 @@ Implement **`CardStateStore`** with your database or backend. You must support:
 - `getCardsByIds` — order should match how you want the session queue built (the session uses the list returned; missing ids are omitted)
 - `deleteCardState`
 
-See the **[docs/](docs/README.md)** folder for split guides (storage, engine vs session, adapters, FSRS-6, testing).
+See the **[doc/](doc/README.md)** folder for split guides (storage, engine vs session, adapters, FSRS-6, testing).
 
 ## Testing
 
@@ -166,7 +166,7 @@ store.clear();
 
 ## Documentation
 
-- **[docs/README.md](docs/README.md)** — index of topic guides (overview, installation, architecture, storage, engine/session, adapters, FSRS-6, testing, exceptions).
+- **[doc/README.md](doc/README.md)** — index of topic guides (overview, installation, architecture, storage, engine/session, adapters, FSRS-6, testing, exceptions).
 - **API reference** — run `dart doc` in this package; HTML is emitted under `doc/api/`.
 
 ## Development

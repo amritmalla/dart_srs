@@ -45,7 +45,11 @@ void main() {
 
     test('copyWith returns new instance with updated fields', () {
       final original = SRSCardState(cardId: 'card_1');
-      final updated = original.copyWith(stability: 5.0, difficulty: 3.5, cardPhase: CardPhase.review);
+      final updated = original.copyWith(
+        stability: 5.0,
+        difficulty: 3.5,
+        cardPhase: CardPhase.review,
+      );
       expect(updated.cardId, 'card_1');
       expect(updated.stability, 5.0);
       expect(updated.difficulty, 3.5);
@@ -58,10 +62,19 @@ void main() {
     test('copyWith preserves all fields when none specified', () {
       final now = DateTime.now();
       final original = SRSCardState(
-        cardId: 'card_1', stability: 10.0, difficulty: 5.0,
-        cardPhase: CardPhase.learning, dueDate: now, lastReview: now,
-        elapsedDays: 3, scheduledDays: 5, reps: 10, lapses: 2,
-        totalReviews: 12, learningStepIndex: 1, metadata: {'key': 'value'},
+        cardId: 'card_1',
+        stability: 10.0,
+        difficulty: 5.0,
+        cardPhase: CardPhase.learning,
+        dueDate: now,
+        lastReview: now,
+        elapsedDays: 3,
+        scheduledDays: 5,
+        reps: 10,
+        lapses: 2,
+        totalReviews: 12,
+        learningStepIndex: 1,
+        metadata: {'key': 'value'},
       );
       final copy = original.copyWith();
       expect(copy.cardId, original.cardId);
@@ -80,18 +93,27 @@ void main() {
     });
 
     test('isDue returns true when dueDate is in the past', () {
-      final state = SRSCardState(cardId: 'card_1', dueDate: DateTime.now().subtract(const Duration(hours: 1)));
+      final state = SRSCardState(
+        cardId: 'card_1',
+        dueDate: DateTime.now().subtract(const Duration(hours: 1)),
+      );
       expect(state.isDue, true);
     });
 
     test('isDue returns false when dueDate is in the future', () {
-      final state = SRSCardState(cardId: 'card_1', dueDate: DateTime.now().add(const Duration(hours: 1)));
+      final state = SRSCardState(
+        cardId: 'card_1',
+        dueDate: DateTime.now().add(const Duration(hours: 1)),
+      );
       expect(state.isDue, false);
     });
 
     test('isNew returns true only for newCard phase', () {
       expect(SRSCardState(cardId: 'c').isNew, true);
-      expect(SRSCardState(cardId: 'c', cardPhase: CardPhase.learning).isNew, false);
+      expect(
+        SRSCardState(cardId: 'c', cardPhase: CardPhase.learning).isNew,
+        false,
+      );
     });
   });
 }

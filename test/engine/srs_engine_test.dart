@@ -15,7 +15,9 @@ import 'package:dart_srs/testing/in_memory_store.dart';
 class _MockReviewLogger implements ReviewLogger {
   final List<ReviewLog> logs = [];
   @override
-  Future<void> logReview(ReviewLog log) async { logs.add(log); }
+  Future<void> logReview(ReviewLog log) async {
+    logs.add(log);
+  }
 }
 
 void main() {
@@ -29,11 +31,20 @@ void main() {
 
   group('SRSEngine — Flashcard', () {
     late SRSEngine<FlashcardOutcome> engine;
-    setUp(() { engine = SRSEngine(algorithm: algorithm, adapter: const FlashcardAdapter(), store: store); });
+    setUp(() {
+      engine = SRSEngine(
+        algorithm: algorithm,
+        adapter: const FlashcardAdapter(),
+        store: store,
+      );
+    });
 
     test('reviewCard updates card state in store', () async {
       store.seed([algorithm.getInitialCardState('card_1')]);
-      await engine.reviewCard('card_1', FlashcardOutcome(rating: SRSRating.good));
+      await engine.reviewCard(
+        'card_1',
+        FlashcardOutcome(rating: SRSRating.good),
+      );
       final updated = await store.getCardState('card_1');
       expect(updated, isNotNull);
       expect(updated!.cardPhase, isNot(CardPhase.newCard));
@@ -41,13 +52,27 @@ void main() {
     });
 
     test('reviewCard throws CardNotFoundException for missing card', () async {
-      expect(() => engine.reviewCard('nonexistent', FlashcardOutcome(rating: SRSRating.good)), throwsA(isA<CardNotFoundException>()));
+      expect(
+        () => engine.reviewCard(
+          'nonexistent',
+          FlashcardOutcome(rating: SRSRating.good),
+        ),
+        throwsA(isA<CardNotFoundException>()),
+      );
     });
 
     test('getDueCards returns due cards', () async {
       store.seed([
-        SRSCardState(cardId: 'due_1', cardPhase: CardPhase.review, dueDate: DateTime.now().subtract(const Duration(hours: 1))),
-        SRSCardState(cardId: 'future_1', cardPhase: CardPhase.review, dueDate: DateTime.now().add(const Duration(days: 5))),
+        SRSCardState(
+          cardId: 'due_1',
+          cardPhase: CardPhase.review,
+          dueDate: DateTime.now().subtract(const Duration(hours: 1)),
+        ),
+        SRSCardState(
+          cardId: 'future_1',
+          cardPhase: CardPhase.review,
+          dueDate: DateTime.now().add(const Duration(days: 5)),
+        ),
       ]);
       final dueCards = await engine.getDueCards();
       expect(dueCards.length, 1);
@@ -70,9 +95,16 @@ void main() {
 
   group('SRSEngine — MCQ', () {
     test('reviewCard with MCQ outcome works', () async {
-      final engine = SRSEngine(algorithm: algorithm, adapter: const MCQAdapter(), store: store);
+      final engine = SRSEngine(
+        algorithm: algorithm,
+        adapter: const MCQAdapter(),
+        store: store,
+      );
       store.seed([algorithm.getInitialCardState('card_1')]);
-      await engine.reviewCard('card_1', MCQOutcome(isCorrect: true, responseTimeMs: 5000, optionsCount: 4));
+      await engine.reviewCard(
+        'card_1',
+        MCQOutcome(isCorrect: true, responseTimeMs: 5000, optionsCount: 4),
+      );
       final updated = await store.getCardState('card_1');
       expect(updated!.totalReviews, 1);
     });
@@ -81,18 +113,33 @@ void main() {
   group('SRSEngine — ReviewLogger', () {
     test('logs reviews when ReviewLogger is provided', () async {
       final logger = _MockReviewLogger();
-      final engine = SRSEngine(algorithm: algorithm, adapter: const FlashcardAdapter(), store: store, reviewLogger: logger);
+      final engine = SRSEngine(
+        algorithm: algorithm,
+        adapter: const FlashcardAdapter(),
+        store: store,
+        reviewLogger: logger,
+      );
       store.seed([algorithm.getInitialCardState('card_1')]);
-      await engine.reviewCard('card_1', FlashcardOutcome(rating: SRSRating.good));
+      await engine.reviewCard(
+        'card_1',
+        FlashcardOutcome(rating: SRSRating.good),
+      );
       expect(logger.logs.length, 1);
       expect(logger.logs.first.cardId, 'card_1');
       expect(logger.logs.first.rating, SRSRating.good);
     });
 
     test('does not log when ReviewLogger is null', () async {
-      final engine = SRSEngine(algorithm: algorithm, adapter: const FlashcardAdapter(), store: store);
+      final engine = SRSEngine(
+        algorithm: algorithm,
+        adapter: const FlashcardAdapter(),
+        store: store,
+      );
       store.seed([algorithm.getInitialCardState('card_1')]);
-      await engine.reviewCard('card_1', FlashcardOutcome(rating: SRSRating.good));
+      await engine.reviewCard(
+        'card_1',
+        FlashcardOutcome(rating: SRSRating.good),
+      );
     });
   });
 }

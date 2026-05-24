@@ -26,8 +26,10 @@ class SRSEngine<T> {
     final currentState = await store.getCardState(cardId);
     if (currentState == null) throw CardNotFoundException(cardId);
     final rating = adapter.mapOutcome(outcome);
-    final updatedState =
-        algorithm.calculateNextReview(currentState: currentState, rating: rating);
+    final updatedState = algorithm.calculateNextReview(
+      currentState: currentState,
+      rating: rating,
+    );
     await store.saveCardState(updatedState);
     if (reviewLogger != null) {
       final log = ReviewLog(
@@ -57,12 +59,16 @@ class SRSEngine<T> {
     return algorithm.getSchedulingPreview(state);
   }
 
-  StudySession createSession(List<String> cardIds, {RequeuingStrategy? requeueingStrategy}) {
+  StudySession createSession(
+    List<String> cardIds, {
+    RequeuingStrategy? requeueingStrategy,
+  }) {
     return StudySession(
       cardIds: cardIds,
       algorithm: algorithm,
       store: store,
-      requeueingStrategy: requeueingStrategy ?? const DefaultRequeuingStrategy(),
+      requeueingStrategy:
+          requeueingStrategy ?? const DefaultRequeuingStrategy(),
       reviewLogger: reviewLogger,
     );
   }

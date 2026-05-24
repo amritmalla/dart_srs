@@ -14,7 +14,10 @@ class TypingAdapter implements StudyTypeAdapter<TypingOutcome> {
       case TypingAccuracy.close:
         return SRSRating.hard;
       case TypingAccuracy.exact:
-        if (outcome.responseTimeMs != null && outcome.responseTimeMs! < fastThresholdMs) return SRSRating.easy;
+        if (outcome.responseTimeMs != null &&
+            outcome.responseTimeMs! < fastThresholdMs) {
+          return SRSRating.easy;
+        }
         return SRSRating.good;
     }
   }

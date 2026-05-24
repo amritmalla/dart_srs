@@ -4,7 +4,9 @@ import 'package:dart_srs/testing.dart';
 
 Future<void> main() async {
   // 1. Set up the engine
-  final algorithm = FSRS6Algorithm(config: FSRS6Config()); // Uses reference defaults
+  final algorithm = FSRS6Algorithm(
+    config: FSRS6Config(),
+  ); // Uses reference defaults
   final adapter = FlashcardAdapter();
   final store = InMemoryCardStateStore(); // Use your own store in production
 
@@ -29,15 +31,20 @@ Future<void> main() async {
 
   // 4. Get scheduling preview
   final preview = await engine.getSchedulingPreview('card_1');
-  print('Card 1 preview — Again: ${preview.againInterval}, '
-      'Hard: ${preview.hardInterval}, '
-      'Good: ${preview.goodInterval}, '
-      'Easy: ${preview.easyInterval}');
+  print(
+    'Card 1 preview — Again: ${preview.againInterval}, '
+    'Hard: ${preview.hardInterval}, '
+    'Good: ${preview.goodInterval}, '
+    'Easy: ${preview.easyInterval}',
+  );
 
   // 5. Run a study session
-  final session = engine.createSession(
-    ['card_1', 'card_2', 'card_3', 'card_4'],
-  );
+  final session = engine.createSession([
+    'card_1',
+    'card_2',
+    'card_3',
+    'card_4',
+  ]);
   await session.start();
 
   while (session.state == SessionState.active) {
@@ -46,9 +53,11 @@ Future<void> main() async {
     await session.submitReview(SRSRating.good);
   }
 
-  print('Session complete! '
-      'Cards reviewed: ${session.result!.cardsReviewed}, '
-      'Duration: ${session.result!.duration}');
+  print(
+    'Session complete! '
+    'Cards reviewed: ${session.result!.cardsReviewed}, '
+    'Duration: ${session.result!.duration}',
+  );
 
   // 6. MCQ example
   final mcqEngine = SRSEngine(
@@ -63,6 +72,8 @@ Future<void> main() async {
     'card_0',
     MCQOutcome(isCorrect: true, responseTimeMs: 3000, optionsCount: 4),
   );
-  print('MCQ result — phase: ${mcqResult.cardPhase}, '
-      'next due: ${mcqResult.dueDate}');
+  print(
+    'MCQ result — phase: ${mcqResult.cardPhase}, '
+    'next due: ${mcqResult.dueDate}',
+  );
 }

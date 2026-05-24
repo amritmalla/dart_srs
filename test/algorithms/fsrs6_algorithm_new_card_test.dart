@@ -40,8 +40,9 @@ void main() {
       expect(result.lapses, 0);
       expect(result.stability, greaterThan(0));
       expect(result.difficulty, greaterThan(0));
-      final secondsUntilDue =
-          result.dueDate.difference(DateTime.now()).inSeconds;
+      final secondsUntilDue = result.dueDate
+          .difference(DateTime.now())
+          .inSeconds;
       expect(secondsUntilDue, closeTo(60, 5));
     });
 

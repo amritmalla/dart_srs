@@ -1,6 +1,8 @@
 class SRSEngineNotInitializedException implements Exception {
   final String message;
-  const SRSEngineNotInitializedException([this.message = 'SRSEngine is not properly initialized.']);
+  const SRSEngineNotInitializedException([
+    this.message = 'SRSEngine is not properly initialized.',
+  ]);
   @override
   String toString() => 'SRSEngineNotInitializedException: $message';
 }
@@ -9,7 +11,7 @@ class CardNotFoundException implements Exception {
   final String cardId;
   final String message;
   CardNotFoundException(this.cardId, [String? message])
-      : message = message ?? 'Card not found: $cardId';
+    : message = message ?? 'Card not found: $cardId';
   @override
   String toString() => 'CardNotFoundException: $message';
 }

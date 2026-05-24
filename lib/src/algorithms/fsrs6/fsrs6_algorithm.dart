@@ -16,7 +16,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
   late final double _factor; // 0.9^(1/decay) - 1
 
   FSRS6Algorithm({required this.config, Random? random})
-      : _random = random ?? Random() {
+    : _random = random ?? Random() {
     _decay = -config.weights[20];
     _factor = pow(0.9, 1.0 / _decay) - 1;
   }
@@ -212,7 +212,8 @@ class FSRS6Algorithm implements SRSAlgorithm {
         // Stay at current step, interval = avg of adjacent steps or 1.5x current
         int interval;
         if (currentStep < steps.length - 1) {
-          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2).round();
+          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2)
+              .round();
         } else {
           interval = (steps[currentStep] * 1.5).round();
         }
@@ -252,10 +253,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
 
       case SRSRating.easy:
         // Graduate to review with FSRS-calculated or easy interval
-        final fsrsDays = _nextInterval(
-          card.stability,
-          config.desiredRetention,
-        );
+        final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
         final days = max(config.easyInterval, fsrsDays.round());
         final clampedDays = min(days, config.maximumInterval);
         final fuzzedDays = _maybeFuzz(clampedDays);
@@ -280,7 +278,10 @@ class FSRS6Algorithm implements SRSAlgorithm {
         ? max(0, now.difference(card.lastReview!).inDays)
         : card.elapsedDays;
     final isSameDay = elapsedDays < 1;
-    final retrievability = _retrievability(elapsedDays.toDouble(), card.stability);
+    final retrievability = _retrievability(
+      elapsedDays.toDouble(),
+      card.stability,
+    );
     final newDifficulty = _nextDifficulty(card.difficulty, rating.value);
 
     switch (rating) {
@@ -319,7 +320,10 @@ class FSRS6Algorithm implements SRSAlgorithm {
             rating,
           );
         }
-        final days = _nextInterval(newStability, config.desiredRetention).round();
+        final days = _nextInterval(
+          newStability,
+          config.desiredRetention,
+        ).round();
         final clampedDays = max(1, min(days, config.maximumInterval));
         final fuzzedDays = _maybeFuzz(clampedDays);
         return card.copyWith(
@@ -360,7 +364,8 @@ class FSRS6Algorithm implements SRSAlgorithm {
         // Stay at current step
         int interval;
         if (currentStep < steps.length - 1) {
-          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2).round();
+          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2)
+              .round();
         } else {
           interval = (steps[currentStep] * 1.5).round();
         }
@@ -388,10 +393,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
 
       case SRSRating.easy:
         // Graduate back to review with longer interval
-        final fsrsDays = _nextInterval(
-          card.stability,
-          config.desiredRetention,
-        );
+        final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
         final days = max(config.easyInterval, fsrsDays.round());
         final clampedDays = min(days, config.maximumInterval);
         final fuzzedDays = _maybeFuzz(clampedDays);
@@ -448,12 +450,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
   /// Stability after successful recall:
   /// S'r = S * (e^w8 * (11-D) * S^(-w9) * (e^(w10*(1-R)) - 1) * modifier + 1)
   /// modifier: w15 for Hard, w16 for Easy, 1.0 for Good
-  double _stabilityAfterRecall(
-    double d,
-    double s,
-    double r,
-    SRSRating rating,
-  ) {
+  double _stabilityAfterRecall(double d, double s, double r, SRSRating rating) {
     final w = config.weights;
     double modifier;
     switch (rating) {
@@ -466,7 +463,8 @@ class FSRS6Algorithm implements SRSAlgorithm {
       case SRSRating.again:
         modifier = 1.0; // Should not be called for again
     }
-    final newS = s *
+    final newS =
+        s *
         (exp(w[8]) *
                 (11 - d) *
                 pow(s, -w[9]) *

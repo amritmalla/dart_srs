@@ -22,12 +22,22 @@ void main() {
 
   group('StudySession', () {
     test('starts in notStarted state', () {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       expect(session.state, SessionState.notStarted);
     });
 
     test('start transitions to active and loads cards', () async {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       expect(session.state, SessionState.active);
       expect(session.currentCard, isNotNull);
@@ -35,7 +45,12 @@ void main() {
     });
 
     test('submitReview advances to next card', () async {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       final firstCard = session.currentCard;
       await session.submitReview(SRSRating.easy);
@@ -43,16 +58,28 @@ void main() {
     });
 
     test('session auto-completes when queue is empty (all easy)', () async {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
-      for (var i = 0; i < 3; i++) { await session.submitReview(SRSRating.easy); }
+      for (var i = 0; i < 3; i++) {
+        await session.submitReview(SRSRating.easy);
+      }
       expect(session.state, SessionState.completed);
       expect(session.result, isNotNull);
       expect(session.result!.cardsReviewed, 3);
     });
 
     test('again requeues card to end of queue', () async {
-      final session = StudySession(cardIds: ['card_0'], algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: ['card_0'],
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       await session.submitReview(SRSRating.again);
       expect(session.state, SessionState.active);
@@ -60,7 +87,12 @@ void main() {
     });
 
     test('stats track rating counts', () async {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       await session.submitReview(SRSRating.again);
       await session.submitReview(SRSRating.easy);
@@ -69,7 +101,12 @@ void main() {
     });
 
     test('pause and resume work correctly', () async {
-      final session = StudySession(cardIds: cards.map((c) => c.cardId).toList(), algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: cards.map((c) => c.cardId).toList(),
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       session.pause();
       expect(session.state, SessionState.paused);
@@ -78,21 +115,39 @@ void main() {
     });
 
     test('submitReview on completed session throws', () async {
-      final session = StudySession(cardIds: ['card_0'], algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: ['card_0'],
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       await session.submitReview(SRSRating.easy);
       expect(session.state, SessionState.completed);
-      expect(() => session.submitReview(SRSRating.good), throwsA(isA<SessionStateException>()));
+      expect(
+        () => session.submitReview(SRSRating.good),
+        throwsA(isA<SessionStateException>()),
+      );
     });
 
     test('empty card list → immediately completed', () async {
-      final session = StudySession(cardIds: [], algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: [],
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       expect(session.state, SessionState.completed);
     });
 
     test('card states are saved to store after review', () async {
-      final session = StudySession(cardIds: ['card_0'], algorithm: algorithm, store: store, requeueingStrategy: const DefaultRequeuingStrategy());
+      final session = StudySession(
+        cardIds: ['card_0'],
+        algorithm: algorithm,
+        store: store,
+        requeueingStrategy: const DefaultRequeuingStrategy(),
+      );
       await session.start();
       await session.submitReview(SRSRating.easy);
       final saved = await store.getCardState('card_0');
