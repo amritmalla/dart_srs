@@ -1,6 +1,10 @@
 ## 1.4.0
 
 - Added `TypedAnswerChecker`, which compares typed text with the accepted answers and returns the `TypingAccuracy` for a `TypingOutcome`. It allows for typos, accents, capital letters and punctuation. See [doc/adapters.md](doc/adapters.md).
+- Added `onLogError` to `SRSEngine` and `StudySession`. It reports a failing `ReviewLogger`, which used to be hidden.
+- Added `SRSCardState.isDueAt`, which works with a custom clock.
+- `SRSCardState` and `ReviewLog` objects with the same data are now equal, so a `Set` keeps only one of them.
+- `InMemoryCardStateStore` now returns a card that is due exactly now.
 - Shortened the package description to fit pub.dev's limit.
 - Documentation: removed a broken link.
 
