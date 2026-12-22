@@ -1,5 +1,6 @@
 import 'srs_algorithm.dart';
 import '../exceptions/srs_exceptions.dart';
+import '../models/outcomes.dart';
 import '../models/review_log.dart';
 import '../models/scheduling_preview.dart';
 import '../models/srs_card_state.dart';
@@ -54,6 +55,7 @@ class SRSEngine<T> {
     );
     await store.saveCardState(updatedState);
     if (reviewLogger != null) {
+      final details = outcome is StudyOutcome ? outcome : null;
       final log = ReviewLog(
         cardId: cardId,
         rating: rating,
@@ -65,6 +67,8 @@ class SRSEngine<T> {
         newDifficulty: updatedState.difficulty,
         newPhase: updatedState.cardPhase,
         newScheduledDays: updatedState.scheduledDays,
+        responseTimeMs: details?.responseTimeMs,
+        studyType: details?.studyType,
       );
       try {
         await reviewLogger!.logReview(log);
@@ -87,18 +91,20 @@ class SRSEngine<T> {
 
   /// Creates a [StudySession] to review a specified list of [cardIds].
   ///
+  /// The session uses this engine's [adapter] for [StudySession.submitOutcome].
   /// Optionally accepts a custom [requeueingStrategy].
-  StudySession createSession(
+  StudySession<T> createSession(
     List<String> cardIds, {
     RequeuingStrategy? requeueingStrategy,
   }) {
-    return StudySession(
+    return StudySession<T>(
       cardIds: cardIds,
       algorithm: algorithm,
       store: store,
       requeueingStrategy:
           requeueingStrategy ?? const DefaultRequeuingStrategy(),
       reviewLogger: reviewLogger,
+      adapter: adapter,
       clock: _clock,
     );
   }

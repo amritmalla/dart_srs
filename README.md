@@ -26,7 +26,7 @@ This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs: ^1.2.0
+  dart_srs: ^1.3.0
 ```
 
 Alternatively, you can depend on Git directly:
@@ -91,6 +91,28 @@ while (session.state == SessionState.active) {
 final summary = session.result; // stats, duration, cardsReviewed
 ```
 
+### Mixing study modes
+
+```dart
+final engine = SRSEngine(
+  algorithm: FSRS6Algorithm(config: FSRS6Config()),
+  store: store,
+  adapter: MixedAdapter()
+    ..add(const MCQAdapter())
+    ..add(const TypingAdapter()),
+);
+final session = engine.createSession(['word_1', 'word_2']);
+await session.start();
+
+// Pass the answer; the adapter turns it into a rating.
+await session.submitOutcome(
+  const MCQOutcome(isCorrect: true, responseTimeMs: 4200, optionsCount: 4),
+);
+await session.submitOutcome(
+  const TypingOutcome(accuracy: TypingAccuracy.exact),
+);
+```
+
 ### Scheduling buttons (preview)
 
 ```dart
@@ -107,7 +129,7 @@ final preview = await engine.getSchedulingPreview('word_1');
 | `SRSEngine` | Loads state from store, runs adapter + algorithm, saves state, optional logging. |
 | `StudyTypeAdapter<T>` | Maps your UI outcome type `T` to `SRSRating` (Again / Hard / Good / Easy). |
 | `CardStateStore` | Persistence for `SRSCardState` (due queries, bulk load by id, etc.). |
-| `StudySession` | In-memory queue over a fixed id list; calls algorithm + store per rating. |
+| `StudySession` | In-memory queue over a fixed id list; takes ratings or outcomes, then calls algorithm + store. |
 
 Ratings align with common SRS UIs: **`SRSRating.again`**, **`hard`**, **`good`**, **`easy`**. Card lifecycle phases are **`CardPhase`**: `newCard`, `learning`, `review`, `relearning`.
 
@@ -119,6 +141,7 @@ Ratings align with common SRS UIs: **`SRSRating.again`**, **`hard`**, **`good`**
 | `MCQAdapter` | `MCQOutcome` | Maps correctness + response time + option count to a rating, Good at most unless `allowEasy` is set. |
 | `TypingAdapter` | `TypingOutcome` | Uses `TypingAccuracy` (exact / close / wrong). |
 | `TrueFalseAdapter` | `TrueFalseOutcome` | Same rules as MCQ, with fixed time limits. |
+| `MixedAdapter` | Any of the above, or yours | Combines adapters to mix study modes. |
 
 Implement **`StudyTypeAdapter<MyOutcome>`** for custom modalities.
 

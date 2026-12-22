@@ -19,6 +19,7 @@ export 'src/algorithms/sm2/sm2_algorithm.dart';
 export 'src/study_types/study_type_adapter.dart';
 export 'src/study_types/flashcard_adapter.dart';
 export 'src/study_types/mcq_adapter.dart';
+export 'src/study_types/mixed_adapter.dart';
 export 'src/study_types/typing_adapter.dart';
 export 'src/study_types/true_false_adapter.dart';
 

@@ -1,4 +1,5 @@
 import '../core/srs_rating.dart';
+import 'outcomes.dart';
 
 /// An audit trail log entry capturing the changes made by a single card review.
 class ReviewLog {
@@ -35,6 +36,11 @@ class ReviewLog {
   /// The response time in milliseconds for the review, if recorded.
   final int? responseTimeMs;
 
+  /// The study mode, such as `mcq`, or `null` if the review did not say.
+  ///
+  /// See [StudyOutcome.studyType].
+  final String? studyType;
+
   /// Creates a [ReviewLog] capturing the snapshot of a review operation.
   const ReviewLog({
     required this.cardId,
@@ -48,5 +54,6 @@ class ReviewLog {
     required this.newPhase,
     required this.newScheduledDays,
     this.responseTimeMs,
+    this.studyType,
   });
 }

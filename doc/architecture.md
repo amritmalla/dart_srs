@@ -8,7 +8,7 @@
 | **`SRSEngine<T>`** | Loads state from **`CardStateStore`**, maps outcome `T` → rating via **`StudyTypeAdapter`**, runs the algorithm, saves (and optionally logs). |
 | **`StudyTypeAdapter<T>`** | Maps your app-specific outcome type to **`SRSRating`**. |
 | **`CardStateStore`** | Persistence and queries for **`SRSCardState`**. |
-| **`StudySession`** | In-memory queue over a list of card ids; applies ratings without an adapter. |
+| **`StudySession`** | In-memory queue over a list of card ids; accepts ratings, or outcomes through the engine's adapter. |
 
 ## Ratings
 
@@ -43,7 +43,7 @@
 ## Data flow (session)
 
 1. **`StudySession.start()`** loads cards by id from the store into a queue.
-2. App shows **`currentCard`** and calls **`submitReview(SRSRating)`** with an explicit rating.
+2. App shows **`currentCard`** and calls **`submitReview(SRSRating)`**, or **`submitOutcome(outcome)`** to rate the answer with the adapter.
 3. Session updates the store and may **requeue** the card per **`RequeuingStrategy`**.
 
 See [Engine and session](engine-and-session.md) for when to use which API.

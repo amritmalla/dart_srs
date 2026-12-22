@@ -14,9 +14,14 @@ The engine:
 4. Saves the new state
 5. Optionally calls **`ReviewLogger.logReview`** (see below)
 
-### B. `StudySession.submitReview(SRSRating)`
+### B. `StudySession`
 
-Use when the study flow already maps directly to the **four SRS buttons**. The session **does not** use **`StudyTypeAdapter`**; you pass **`SRSRating`** explicitly.
+Use for a queue of cards. Submit each answer in one of two ways:
+
+- **`submitOutcome(outcome)`** rates a typed outcome with the engine's **`StudyTypeAdapter`**, like **`reviewCard`**.
+- **`submitReview(rating)`** takes an **`SRSRating`** directly, for the **four SRS buttons**.
+
+If saving fails, the error is thrown and the card stays current, so you can submit again.
 
 ### Using both in one app
 
@@ -41,6 +46,8 @@ After **`good`**, a learning card returns until it reaches its last step, and a 
 ## Review logging
 
 Implement **`ReviewLogger`** to persist **`ReviewLog`** rows (analytics, sync, debugging).
+
+**`studyType`** holds the study mode (**`flashcard`**, **`mcq`**, **`typing`**, **`trueFalse`** or your own), and **`responseTimeMs`** the outcome's response time. In a session, the session's timer is used when the outcome has no time. **`submitReview`** logs a **`null`** **`studyType`**.
 
 The engine and session **catch** logger failures and **ignore** them so a failed log does not block scheduling. If your backend is unreliable, **queue and retry** inside your logger implementation.
 

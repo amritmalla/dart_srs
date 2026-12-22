@@ -76,4 +76,27 @@ Future<void> main() async {
     'MCQ result — phase: ${mcqResult.cardPhase}, '
     'next due: ${mcqResult.dueDate}',
   );
+
+  // 7. Mix study modes in one session
+  final mixedEngine = SRSEngine(
+    algorithm: algorithm,
+    adapter: MixedAdapter()
+      ..add(const MCQAdapter())
+      ..add(const TypingAdapter()),
+    store: store,
+  );
+  await store.saveCardState(algorithm.getInitialCardState('word_1'));
+  await store.saveCardState(algorithm.getInitialCardState('word_2'));
+  final mixed = mixedEngine.createSession(['word_1', 'word_2']);
+  await mixed.start();
+  await mixed.submitOutcome(
+    const MCQOutcome(isCorrect: true, responseTimeMs: 4200, optionsCount: 4),
+  );
+  await mixed.submitOutcome(
+    const TypingOutcome(accuracy: TypingAccuracy.close),
+  );
+  print(
+    'Mixed session — Good: ${mixed.stats.goodCount}, '
+    'Hard: ${mixed.stats.hardCount}',
+  );
 }
