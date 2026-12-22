@@ -7,4 +7,4 @@
 | **`InvalidConfigurationException`** | **`FSRS6Config`** failed validation (bad weight count, retention range, empty steps, etc.), or **`SM2Algorithm`** got a **`maximumInterval`** of 0 or less. |
 | **`SRSEngineNotInitializedException`** | Part of the public API; the current **`SRSEngine`** implementation does not throw it (reserved for stricter lifecycle checks if added later). |
 
-Logging failures in **`ReviewLogger`** are **not** thrown to callers; they are swallowed so reviews still persist. Implement robust logging internally if needed.
+Logging failures in **`ReviewLogger`** are **not** thrown to callers; they are passed to **`onLogError`**, if you set it, so reviews still persist.

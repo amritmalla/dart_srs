@@ -49,7 +49,7 @@ Implement **`ReviewLogger`** to persist **`ReviewLog`** rows (analytics, sync, d
 
 **`studyType`** holds the study mode (**`flashcard`**, **`mcq`**, **`typing`**, **`trueFalse`** or your own), and **`responseTimeMs`** the outcome's response time. In a session, the session's timer is used when the outcome has no time. **`submitReview`** logs a **`null`** **`studyType`**.
 
-The engine and session **catch** logger failures and **ignore** them so a failed log does not block scheduling. If your backend is unreliable, **queue and retry** inside your logger implementation.
+The engine and session **catch** logger failures and **ignore** them so a failed log does not block scheduling. Pass **`onLogError`** to **`SRSEngine`** to hear about them. If your backend is unreliable, **queue and retry** inside your logger implementation.
 
 ## Related
 

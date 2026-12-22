@@ -39,6 +39,7 @@ class StudySession<T> {
   final CardStateStore _store;
   final RequeuingStrategy _requeueingStrategy;
   final ReviewLogger? _reviewLogger;
+  final void Function(Object error, StackTrace stackTrace)? _onLogError;
   final StudyTypeAdapter<T>? _adapter;
   final DateTime Function() _clock;
 
@@ -53,7 +54,8 @@ class StudySession<T> {
 
   /// Creates a [StudySession] with card identifiers, an algorithm, store, and strategies.
   ///
-  /// [adapter] is needed only for [submitOutcome]. [clock] defaults to
+  /// [onLogError] is called when [reviewLogger] throws; the review is still
+  /// saved. [adapter] is needed only for [submitOutcome]. [clock] defaults to
   /// [DateTime.now].
   StudySession({
     required List<String> cardIds,
@@ -61,6 +63,7 @@ class StudySession<T> {
     required CardStateStore store,
     required RequeuingStrategy requeueingStrategy,
     ReviewLogger? reviewLogger,
+    void Function(Object error, StackTrace stackTrace)? onLogError,
     StudyTypeAdapter<T>? adapter,
     DateTime Function()? clock,
   }) : _cardIds = cardIds,
@@ -68,6 +71,7 @@ class StudySession<T> {
        _store = store,
        _requeueingStrategy = requeueingStrategy,
        _reviewLogger = reviewLogger,
+       _onLogError = onLogError,
        _adapter = adapter,
        _clock = clock ?? DateTime.now;
 
@@ -208,7 +212,9 @@ class StudySession<T> {
         );
         try {
           await logger.logReview(log);
-        } catch (_) {}
+        } catch (error, stackTrace) {
+          _onLogError?.call(error, stackTrace);
+        }
       }
       _reviewedCardIds.add(currentCard.cardId);
       _stats = _stats.copyWith(

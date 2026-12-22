@@ -1,6 +1,10 @@
 import '../core/srs_rating.dart';
+import '../utils/deep_equals.dart';
 
 /// Represents the scheduling state of a single card in the spaced repetition system.
+///
+/// Two states with the same data are equal, including nested [metadata]. Dates
+/// are equal when they are the same moment, whatever their time zone.
 class SRSCardState {
   /// The unique identifier of the card.
   final String cardId;
@@ -58,8 +62,11 @@ class SRSCardState {
     this.metadata,
   }) : dueDate = dueDate ?? DateTime.now();
 
-  /// Whether the card's `dueDate` is in the past.
-  bool get isDue => DateTime.now().isAfter(dueDate);
+  /// Whether the card is due now, by the device's clock.
+  bool get isDue => isDueAt(DateTime.now());
+
+  /// Whether the card is due at [time]. Use this with a custom clock.
+  bool isDueAt(DateTime time) => !time.isBefore(dueDate);
 
   /// Whether the card has never been reviewed.
   bool get isNew => cardPhase == CardPhase.newCard;
@@ -105,4 +112,31 @@ class SRSCardState {
       metadata: metadata ?? this.metadata,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SRSCardState &&
+          runtimeType == other.runtimeType &&
+          _fields == other._fields &&
+          deepEquals(metadata, other.metadata);
+
+  // Leaves out metadata, which is a map and could change.
+  @override
+  int get hashCode => _fields.hashCode;
+
+  Object get _fields => (
+    cardId,
+    stability,
+    difficulty,
+    cardPhase,
+    dueDate.microsecondsSinceEpoch,
+    lastReview?.microsecondsSinceEpoch,
+    elapsedDays,
+    scheduledDays,
+    reps,
+    lapses,
+    totalReviews,
+    learningStepIndex,
+  );
 }

@@ -39,9 +39,7 @@ class InMemoryCardStateStore implements CardStateStore {
   @override
   Future<List<SRSCardState>> getDueCards(DateTime now) async {
     return _store.values
-        .where(
-          (s) => s.cardPhase != CardPhase.newCard && s.dueDate.isBefore(now),
-        )
+        .where((s) => s.cardPhase != CardPhase.newCard && s.isDueAt(now))
         .toList();
   }
 

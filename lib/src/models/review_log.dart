@@ -2,6 +2,8 @@ import '../core/srs_rating.dart';
 import 'outcomes.dart';
 
 /// An audit trail log entry capturing the changes made by a single card review.
+///
+/// Two logs with the same data are equal.
 class ReviewLog {
   /// The unique identifier of the reviewed card.
   final String cardId;
@@ -56,4 +58,29 @@ class ReviewLog {
     this.responseTimeMs,
     this.studyType,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReviewLog &&
+          runtimeType == other.runtimeType &&
+          _fields == other._fields;
+
+  @override
+  int get hashCode => _fields.hashCode;
+
+  Object get _fields => (
+    cardId,
+    rating,
+    reviewedAt.microsecondsSinceEpoch,
+    previousStability,
+    previousDifficulty,
+    previousPhase,
+    newStability,
+    newDifficulty,
+    newPhase,
+    newScheduledDays,
+    responseTimeMs,
+    studyType,
+  );
 }

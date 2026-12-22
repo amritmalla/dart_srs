@@ -37,7 +37,7 @@ final algorithm = FSRS6Algorithm(
 );
 ```
 
-**`SRSCardState.isDue`** still reads the real time.
+**`SRSCardState.isDue`** always reads the real time. Use **`isDueAt(clock())`** with your own clock.
 
 ## Checked against py-fsrs
 

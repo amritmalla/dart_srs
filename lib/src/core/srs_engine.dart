@@ -27,6 +27,9 @@ class SRSEngine<T> {
   /// An optional logger to record card review history.
   final ReviewLogger? reviewLogger;
 
+  /// Called when [reviewLogger] throws. The review itself is still saved.
+  final void Function(Object error, StackTrace stackTrace)? onLogError;
+
   final DateTime Function() _clock;
 
   /// Creates an [SRSEngine] with an algorithm, adapter, store, and optional review logger.
@@ -38,6 +41,7 @@ class SRSEngine<T> {
     required this.adapter,
     required this.store,
     this.reviewLogger,
+    this.onLogError,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -72,7 +76,9 @@ class SRSEngine<T> {
       );
       try {
         await reviewLogger!.logReview(log);
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        onLogError?.call(error, stackTrace);
+      }
     }
     return updatedState;
   }
@@ -104,6 +110,7 @@ class SRSEngine<T> {
       requeueingStrategy:
           requeueingStrategy ?? const DefaultRequeuingStrategy(),
       reviewLogger: reviewLogger,
+      onLogError: onLogError,
       adapter: adapter,
       clock: _clock,
     );
