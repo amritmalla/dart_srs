@@ -2,6 +2,22 @@
 
 Sessions, engines and review logs now support study modes such as MCQ and typing.
 
+### Upgrading from 1.0.1
+
+**Review dates will change.** Since 1.1.0, FSRS-6 scheduling matches the official py-fsrs 6.3.4. Your code and stored cards keep working. New intervals apply from each card's next review, and existing due dates are not moved.
+
+- Easy on a new card now gives about 8 days instead of 4.
+- Intervals after a forgotten card are usually longer.
+- Fuzzing now works, so intervals of 3 days or more vary slightly. Turn it off with `enableFuzzing: false`.
+- Correct MCQ and True/False answers are rated Good at most. Use `allowEasy: true` to allow Easy again.
+- MCQ answers are rated Hard after 28 seconds with 4 options (was 20).
+- Learning steps are in seconds. The old docs wrongly said minutes, so check any custom steps.
+- If you store review logs, add a nullable `studyType` column to keep the study mode.
+
+To keep the old behaviour, pin `dart_srs: 1.0.1`.
+
+### Changes in 1.3.0
+
 Added:
 
 - `StudySession.submitOutcome` takes an answer, such as an `MCQOutcome`, and rates it with the engine's adapter. `submitReview` still takes a rating.
