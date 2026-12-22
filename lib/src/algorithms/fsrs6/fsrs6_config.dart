@@ -21,10 +21,14 @@ class FSRS6Config {
   /// The learning step durations in seconds for cards in the relearning phase.
   final List<int> relearningSteps;
 
-  /// The interval in days when a card graduates from the learning phase to review.
+  /// The minimum interval in days when a card graduates from learning to review.
+  ///
+  /// FSRS sets the interval; this only raises shorter ones. Defaults to `1`.
   final int graduatingInterval;
 
-  /// The interval in days applied when grading a card as Easy during the learning phase.
+  /// The minimum interval in days when a new, learning or relearning card is graded Easy.
+  ///
+  /// FSRS sets the interval; this only raises shorter ones. Defaults to `1`.
   final int easyInterval;
 
   /// Whether to apply slight random variation (fuzzing) to intervals to smooth out review load.
