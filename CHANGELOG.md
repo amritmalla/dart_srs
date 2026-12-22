@@ -14,15 +14,21 @@ Fixed:
 - Hard on a later learning step repeats that step. On a single step it waits 1.5 times the step, for new cards too.
 - A stored step index beyond the configured steps graduates the card instead of throwing.
 - A review card with no stored stability or difficulty is initialized instead of producing `NaN`.
+- `StudySession` now requeues Good using the configured number of learning steps. It always assumed 2.
+- `DefaultRequeuingStrategy` now requeues Good while a card is still in relearning, which happens with several relearning steps.
+- `StudySession` now logs `responseTimeMs` in real milliseconds instead of rounding down to whole seconds.
 
 Changed:
 
 - `graduatingInterval` and `easyInterval` are now minimums, and `easyInterval` defaults to `1` (was `4`). At `1`, FSRS decides. Set a higher value to raise short intervals; fuzzing never goes below it.
+- `MCQAdapter` and `TrueFalseAdapter` now rate a correct answer Good at most, because recognizing an answer is easier than recalling it. Pass `allowEasy: true` to rate fast answers Easy again.
+- `MCQAdapter`'s Hard limit now grows with `optionsCount`, as its Easy limit does: 28 seconds for 4 options by default (was 20).
 - `getSchedulingPreview` no longer includes fuzzing, so it returns the same values each time.
 
 Added:
 
 - Optional `clock` on `FSRS6Algorithm`, `SRSEngine` and `StudySession`.
+- `allowEasy` on `MCQAdapter` and `TrueFalseAdapter`.
 
 Documentation: learning steps are in seconds, not minutes.
 

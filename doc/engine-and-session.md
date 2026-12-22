@@ -36,7 +36,7 @@ You may use **engine** and **session** in the same application (e.g. quick revie
 engine.createSession(ids, requeueingStrategy: MyStrategy());
 ```
 
-**`DefaultRequeuingStrategy.shouldRequeue`** takes **`totalLearningSteps`** (default **2**) for **`good`** in **learning**. If you change **`FSRS6Config.learningSteps`**, align this parameter with your step count.
+After **`good`**, a learning card returns until it reaches its last step, and a relearning card returns until it graduates. **`StudySession`** passes the number of **`FSRS6Config.learningSteps`** to the strategy as **`totalLearningSteps`**. With other algorithms the strategy's own default applies (**2**).
 
 ## Review logging
 

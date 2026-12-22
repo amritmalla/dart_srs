@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import '../algorithms/fsrs6/fsrs6_algorithm.dart';
 import '../core/srs_algorithm.dart';
 import '../core/srs_rating.dart';
 import '../exceptions/srs_exceptions.dart';
@@ -145,9 +146,9 @@ class StudySession {
     try {
       final currentCard = _queue.removeFirst();
       final now = _clock();
-      final cardTimeSeconds = _cardShownAt != null
-          ? now.difference(_cardShownAt!).inSeconds
-          : 0;
+      final cardTime = _cardShownAt != null
+          ? now.difference(_cardShownAt!)
+          : Duration.zero;
       final previousState = currentCard;
       final updatedState = _algorithm.calculateNextReview(
         currentState: currentCard,
@@ -167,7 +168,7 @@ class StudySession {
           newDifficulty: updatedState.difficulty,
           newPhase: updatedState.cardPhase,
           newScheduledDays: updatedState.scheduledDays,
-          responseTimeMs: cardTimeSeconds * 1000,
+          responseTimeMs: cardTime.inMilliseconds,
         );
         try {
           await logger.logReview(log);
@@ -179,9 +180,9 @@ class StudySession {
         hardCount: _stats.hardCount + (rating == SRSRating.hard ? 1 : 0),
         goodCount: _stats.goodCount + (rating == SRSRating.good ? 1 : 0),
         easyCount: _stats.easyCount + (rating == SRSRating.easy ? 1 : 0),
-        totalTimeSeconds: _stats.totalTimeSeconds + cardTimeSeconds,
+        totalTimeSeconds: _stats.totalTimeSeconds + cardTime.inSeconds,
       );
-      if (_requeueingStrategy.shouldRequeue(updatedState, rating)) {
+      if (_shouldRequeue(updatedState, rating)) {
         _queue.addLast(updatedState);
       }
       if (_queue.isEmpty) {
@@ -193,6 +194,18 @@ class StudySession {
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  bool _shouldRequeue(SRSCardState updatedState, SRSRating rating) {
+    final algorithm = _algorithm;
+    // Only FSRS has configurable steps; otherwise the strategy's default applies.
+    return algorithm is FSRS6Algorithm
+        ? _requeueingStrategy.shouldRequeue(
+            updatedState,
+            rating,
+            totalLearningSteps: algorithm.config.learningSteps.length,
+          )
+        : _requeueingStrategy.shouldRequeue(updatedState, rating);
   }
 
   /// Pauses the session, halting study activities.

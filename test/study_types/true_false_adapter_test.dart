@@ -30,16 +30,27 @@ void main() {
         SRSRating.good,
       );
     });
-    test('correct + fast → easy', () {
+    test('correct + fast → good by default', () {
       expect(
         adapter.mapOutcome(
-          TrueFalseOutcome(isCorrect: true, responseTimeMs: 2000),
+          TrueFalseOutcome(isCorrect: true, responseTimeMs: 0),
         ),
+        SRSRating.good,
+      );
+    });
+    test('allowEasy: correct + fast → easy', () {
+      expect(
+        const TrueFalseAdapter(
+          allowEasy: true,
+        ).mapOutcome(TrueFalseOutcome(isCorrect: true, responseTimeMs: 2000)),
         SRSRating.easy,
       );
     });
     test('custom averageResponseTimeMs', () {
-      final customAdapter = TrueFalseAdapter(averageResponseTimeMs: 3000);
+      final customAdapter = TrueFalseAdapter(
+        averageResponseTimeMs: 3000,
+        allowEasy: true,
+      );
       expect(
         customAdapter.mapOutcome(
           TrueFalseOutcome(isCorrect: true, responseTimeMs: 1000),
