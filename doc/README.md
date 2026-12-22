@@ -31,7 +31,3 @@ dart doc
 ```
 
 HTML is written to `doc/api/` (often gitignored). Use this for class- and method-level details.
-
-## Other files in this folder
-
-- [plans/2026-04-02-dart-srs-implementation.md](plans/2026-04-02-dart-srs-implementation.md) — implementation plan (historical / internal)

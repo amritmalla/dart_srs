@@ -92,9 +92,11 @@ Future<void> main() async {
   await mixed.submitOutcome(
     const MCQOutcome(isCorrect: true, responseTimeMs: 4200, optionsCount: 4),
   );
-  await mixed.submitOutcome(
-    const TypingOutcome(accuracy: TypingAccuracy.close),
-  );
+  final accuracy = const TypedAnswerChecker().check(
+    'recieve',
+    accepted: ['receive'],
+  ); // One typo, so TypingAccuracy.close
+  await mixed.submitOutcome(TypingOutcome(accuracy: accuracy));
   print(
     'Mixed session — Good: ${mixed.stats.goodCount}, '
     'Hard: ${mixed.stats.hardCount}',

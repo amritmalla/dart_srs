@@ -26,7 +26,7 @@ This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs: ^1.3.0
+  dart_srs: ^1.4.0
 ```
 
 Alternatively, you can depend on Git directly:
@@ -139,7 +139,7 @@ Ratings align with common SRS UIs: **`SRSRating.again`**, **`hard`**, **`good`**
 |---------|----------------|-------|
 | `FlashcardAdapter` | `FlashcardOutcome` | User picks the rating directly. |
 | `MCQAdapter` | `MCQOutcome` | Maps correctness + response time + option count to a rating, Good at most unless `allowEasy` is set. |
-| `TypingAdapter` | `TypingOutcome` | Uses `TypingAccuracy` (exact / close / wrong). |
+| `TypingAdapter` | `TypingOutcome` | Uses `TypingAccuracy` (exact / close / wrong), which `TypedAnswerChecker` can work out from the typed text. |
 | `TrueFalseAdapter` | `TrueFalseOutcome` | Same rules as MCQ, with fixed time limits. |
 | `MixedAdapter` | Any of the above, or yours | Combines adapters to mix study modes. |
 

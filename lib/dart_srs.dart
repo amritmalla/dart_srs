@@ -21,6 +21,7 @@ export 'src/study_types/flashcard_adapter.dart';
 export 'src/study_types/mcq_adapter.dart';
 export 'src/study_types/mixed_adapter.dart';
 export 'src/study_types/typing_adapter.dart';
+export 'src/study_types/typed_answer_checker.dart';
 export 'src/study_types/true_false_adapter.dart';
 
 // Models
