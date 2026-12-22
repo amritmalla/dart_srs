@@ -69,7 +69,7 @@ void main() {
       expect(result.stability, greaterThan(0));
     });
 
-    test('Easy on new card → review, with easy interval', () {
+    test('Easy on new card → review, with the FSRS interval', () {
       final result = algorithm.calculateNextReview(
         currentState: newCard,
         rating: SRSRating.easy,
@@ -78,9 +78,8 @@ void main() {
       expect(result.totalReviews, 1);
       expect(result.reps, 1);
       expect(result.stability, greaterThan(0));
-      final daysUntilDue =
-          result.dueDate.difference(DateTime.now()).inHours / 24.0;
-      expect(daysUntilDue, closeTo(4.0, 0.1));
+      // S0(Easy) is 8.2956 days, not a fixed step.
+      expect(result.scheduledDays, 8);
     });
 
     test('difficulty is set based on rating for first review', () {

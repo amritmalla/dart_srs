@@ -39,11 +39,13 @@ class FSRS6Constants {
   /// The default relearning queue steps in seconds.
   static const List<int> defaultRelearningSteps = [600];
 
-  /// The default graduating interval in days when a card transitions from learning to review.
+  /// The default minimum interval in days when a card transitions from learning to review.
+  /// At `1`, FSRS alone decides the interval.
   static const int defaultGraduatingInterval = 1;
 
-  /// The default interval in days when grading a card as Easy during learning.
-  static const int defaultEasyInterval = 4;
+  /// The default minimum interval in days when a card is graded Easy before
+  /// reaching review. At `1`, FSRS alone decides the interval.
+  static const int defaultEasyInterval = 1;
 
   /// The default setting for whether interval fuzzing (random variance) is enabled.
   static const bool defaultEnableFuzzing = true;

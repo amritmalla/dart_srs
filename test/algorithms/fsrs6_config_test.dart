@@ -13,7 +13,7 @@ void main() {
       expect(config.learningSteps, [60, 600]);
       expect(config.relearningSteps, [600]);
       expect(config.graduatingInterval, 1);
-      expect(config.easyInterval, 4);
+      expect(config.easyInterval, 1);
       expect(config.enableFuzzing, true);
     });
 

@@ -26,7 +26,7 @@ This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs: ^1.0.1
+  dart_srs: ^1.1.0
 ```
 
 Alternatively, you can depend on Git directly:
@@ -128,8 +128,12 @@ Implement **`StudyTypeAdapter<MyOutcome>`** for custom modalities.
 
 - **`weights`** — exactly **21** doubles (defaults in `FSRS6Constants.defaultWeights`).
 - **`desiredRetention`** — in `(0.0, 1.0)`; default `0.9`.
-- **`learningSteps`** / **`relearningSteps`** — positive minute-based steps (see defaults in `FSRS6Constants`).
-- **`maximumInterval`**, **`graduatingInterval`**, **`easyInterval`**, **`enableFuzzing`**.
+- **`learningSteps`** / **`relearningSteps`** — positive step lengths in **seconds** (see defaults in `FSRS6Constants`).
+- **`maximumInterval`** — cap in days, applied to every review interval.
+- **`graduatingInterval`**, **`easyInterval`** — minimum days when a card leaves learning, or is rated Easy before review. Default `1`, so FSRS decides.
+- **`enableFuzzing`** — spreads intervals of 3 days or more. Previews are never fuzzed.
+
+With fuzzing off, stability, difficulty, steps and due dates are tested against the official **py-fsrs 6.3.4**.
 
 Invalid values throw **`InvalidConfigurationException`**.
 

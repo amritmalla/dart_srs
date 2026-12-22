@@ -26,13 +26,19 @@ class SRSEngine<T> {
   /// An optional logger to record card review history.
   final ReviewLogger? reviewLogger;
 
+  final DateTime Function() _clock;
+
   /// Creates an [SRSEngine] with an algorithm, adapter, store, and optional review logger.
+  ///
+  /// [clock] sets the time used for logs, due cards and sessions, and defaults to
+  /// [DateTime.now]. Give the algorithm the same clock.
   SRSEngine({
     required this.algorithm,
     required this.adapter,
     required this.store,
     this.reviewLogger,
-  });
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   /// Submits a review outcome for [cardId], updates card state, and persists changes.
   ///
@@ -51,7 +57,7 @@ class SRSEngine<T> {
       final log = ReviewLog(
         cardId: cardId,
         rating: rating,
-        reviewedAt: DateTime.now(),
+        reviewedAt: _clock(),
         previousStability: currentState.stability,
         previousDifficulty: currentState.difficulty,
         previousPhase: currentState.cardPhase,
@@ -68,7 +74,7 @@ class SRSEngine<T> {
   }
 
   /// Retrieves all cards whose review `dueDate` is now or in the past.
-  Future<List<SRSCardState>> getDueCards() => store.getDueCards(DateTime.now());
+  Future<List<SRSCardState>> getDueCards() => store.getDueCards(_clock());
 
   /// Returns a [SchedulingPreview] predicting intervals for all ratings for the card [cardId].
   ///
@@ -93,6 +99,7 @@ class SRSEngine<T> {
       requeueingStrategy:
           requeueingStrategy ?? const DefaultRequeuingStrategy(),
       reviewLogger: reviewLogger,
+      clock: _clock,
     );
   }
 }

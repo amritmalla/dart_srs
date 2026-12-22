@@ -10,19 +10,30 @@ import 'fsrs6_config.dart';
 /// A spaced repetition scheduling algorithm implementing the FSRS-6 scheduler logic.
 ///
 /// It manages card stability, difficulty, and recall probability calculation according
-/// to the FSRS-6 mathematical formula.
+/// to the FSRS-6 mathematical formula. With the default configuration its output
+/// matches the official py-fsrs scheduler; see `test/algorithms/fsrs6_reference_test.dart`.
 class FSRS6Algorithm implements SRSAlgorithm {
+  static const double _minStability = 0.001;
+
   /// The configuration settings for this algorithm instance.
   final FSRS6Config config;
   final Random _random;
+  final DateTime Function() _clock;
 
   /// Precomputed constants derived from weights.
   late final double _decay; // -w20
   late final double _factor; // 0.9^(1/decay) - 1
 
-  /// Creates an [FSRS6Algorithm] scheduler with a configuration and optional custom random seed.
-  FSRS6Algorithm({required this.config, Random? random})
-    : _random = random ?? Random() {
+  /// Creates an [FSRS6Algorithm] scheduler.
+  ///
+  /// Pass [random] to control interval fuzzing, and [clock] to control the
+  /// review time, for example in tests. [clock] defaults to [DateTime.now].
+  FSRS6Algorithm({
+    required this.config,
+    Random? random,
+    DateTime Function()? clock,
+  }) : _random = random ?? Random(),
+       _clock = clock ?? DateTime.now {
     _decay = -config.weights[20];
     _factor = pow(0.9, 1.0 / _decay) - 1;
   }
@@ -38,7 +49,7 @@ class FSRS6Algorithm implements SRSAlgorithm {
       cardPhase: CardPhase.newCard,
       stability: 0.0,
       difficulty: 0.0,
-      dueDate: DateTime.now(),
+      dueDate: _clock(),
       reps: 0,
       lapses: 0,
       totalReviews: 0,
@@ -50,48 +61,28 @@ class FSRS6Algorithm implements SRSAlgorithm {
   SRSCardState calculateNextReview({
     required SRSCardState currentState,
     required SRSRating rating,
-  }) {
-    final now = DateTime.now();
+  }) => _review(currentState, rating, _clock(), fuzz: config.enableFuzzing);
 
-    switch (currentState.cardPhase) {
-      case CardPhase.newCard:
-        return _handleNewCard(currentState, rating, now);
-      case CardPhase.learning:
-        return _handleLearning(currentState, rating, now);
-      case CardPhase.review:
-        return _handleReview(currentState, rating, now);
-      case CardPhase.relearning:
-        return _handleRelearning(currentState, rating, now);
-    }
-  }
-
+  /// Predicts the interval for each rating.
+  ///
+  /// Intervals are shown without fuzzing, so repeated calls agree with each
+  /// other. A fuzzed review can land slightly either side of the preview.
   @override
   SchedulingPreview getSchedulingPreview(SRSCardState cardState) {
-    final again = calculateNextReview(
-      currentState: cardState,
-      rating: SRSRating.again,
-    );
-    final hard = calculateNextReview(
-      currentState: cardState,
-      rating: SRSRating.hard,
-    );
-    final good = calculateNextReview(
-      currentState: cardState,
-      rating: SRSRating.good,
-    );
-    final easy = calculateNextReview(
-      currentState: cardState,
-      rating: SRSRating.easy,
-    );
+    final now = _clock();
+    double days(SRSRating rating) =>
+        _review(
+          cardState,
+          rating,
+          now,
+          fuzz: false,
+        ).dueDate.difference(now).inSeconds /
+        Duration.secondsPerDay;
 
-    final now = DateTime.now();
-    double daysDiff(SRSCardState s) =>
-        s.dueDate.difference(now).inSeconds / 86400.0;
-
-    final againDays = max(0.0, daysDiff(again));
-    final hardDays = max(0.0, daysDiff(hard));
-    final goodDays = max(0.0, daysDiff(good));
-    final easyDays = max(0.0, daysDiff(easy));
+    final againDays = days(SRSRating.again);
+    final hardDays = days(SRSRating.hard);
+    final goodDays = days(SRSRating.good);
+    final easyDays = days(SRSRating.easy);
 
     return SchedulingPreview(
       againInterval: IntervalFormatter.format(againDays),
@@ -106,387 +97,201 @@ class FSRS6Algorithm implements SRSAlgorithm {
   }
 
   // ---------------------------------------------------------------------------
-  // State handlers
+  // Review
   // ---------------------------------------------------------------------------
 
-  SRSCardState _handleNewCard(
+  SRSCardState _review(
     SRSCardState card,
     SRSRating rating,
-    DateTime now,
-  ) {
-    final g = rating.value; // 1-4
-    final s0 = _initialStability(g);
-    final d0 = _initialDifficulty(g);
-    final steps = config.learningSteps;
-
-    switch (rating) {
-      case SRSRating.again:
-        // Learning, step 0, interval = first learning step
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          stability: s0,
-          difficulty: d0,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(seconds: steps[0])),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.hard:
-        // Learning, step 0, interval = avg of first two steps (or first if only one)
-        final interval = steps.length >= 2
-            ? ((steps[0] + steps[1]) / 2).round()
-            : steps[0];
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          stability: s0,
-          difficulty: d0,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(seconds: interval)),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.good:
-        // Learning step 1 (or graduate if only one step)
-        if (steps.length <= 1) {
-          // Graduate immediately
-          final days = config.graduatingInterval;
-          return card.copyWith(
-            cardPhase: CardPhase.review,
-            stability: s0,
-            difficulty: d0,
-            learningStepIndex: 0,
-            dueDate: now.add(Duration(days: days)),
-            scheduledDays: days,
-            reps: card.reps + 1,
-            lastReview: now,
-            totalReviews: card.totalReviews + 1,
-          );
-        }
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          stability: s0,
-          difficulty: d0,
-          learningStepIndex: 1,
-          dueDate: now.add(Duration(seconds: steps[1])),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.easy:
-        // Graduate to review with easy interval
-        final days = config.easyInterval;
-        return card.copyWith(
-          cardPhase: CardPhase.review,
-          stability: s0,
-          difficulty: d0,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(days: days)),
-          scheduledDays: days,
-          reps: card.reps + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-    }
-  }
-
-  SRSCardState _handleLearning(
-    SRSCardState card,
-    SRSRating rating,
-    DateTime now,
-  ) {
-    final steps = config.learningSteps;
-    final currentStep = card.learningStepIndex;
-
-    switch (rating) {
-      case SRSRating.again:
-        // Reset to step 0
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(seconds: steps[0])),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.hard:
-        // Stay at current step, interval = avg of adjacent steps or 1.5x current
-        int interval;
-        if (currentStep < steps.length - 1) {
-          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2)
-              .round();
-        } else {
-          interval = (steps[currentStep] * 1.5).round();
-        }
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          learningStepIndex: currentStep,
-          dueDate: now.add(Duration(seconds: interval)),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.good:
-        // Advance to next step or graduate
-        final nextStep = currentStep + 1;
-        if (nextStep >= steps.length) {
-          // Graduate to review
-          final days = _graduateInterval(card);
-          return card.copyWith(
-            cardPhase: CardPhase.review,
-            learningStepIndex: 0,
-            dueDate: now.add(Duration(days: days)),
-            scheduledDays: days,
-            reps: card.reps + 1,
-            lastReview: now,
-            totalReviews: card.totalReviews + 1,
-          );
-        }
-        return card.copyWith(
-          cardPhase: CardPhase.learning,
-          learningStepIndex: nextStep,
-          dueDate: now.add(Duration(seconds: steps[nextStep])),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.easy:
-        // Graduate to review with FSRS-calculated or easy interval
-        final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
-        final days = max(config.easyInterval, fsrsDays.round());
-        final clampedDays = min(days, config.maximumInterval);
-        final fuzzedDays = _maybeFuzz(clampedDays);
-        return card.copyWith(
-          cardPhase: CardPhase.review,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(days: fuzzedDays)),
-          scheduledDays: fuzzedDays,
-          reps: card.reps + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-    }
-  }
-
-  SRSCardState _handleReview(
-    SRSCardState card,
-    SRSRating rating,
-    DateTime now,
-  ) {
+    DateTime now, {
+    required bool fuzz,
+  }) {
+    // A clock that moved backwards must not produce a negative interval.
     final elapsedDays = card.lastReview != null
         ? max(0, now.difference(card.lastReview!).inDays)
         : card.elapsedDays;
-    final isSameDay = elapsedDays < 1;
-    final retrievability = _retrievability(
-      elapsedDays.toDouble(),
-      card.stability,
+    final reviewed = _updateMemory(card, rating, elapsedDays).copyWith(
+      elapsedDays: elapsedDays,
+      lastReview: now,
+      totalReviews: card.totalReviews + 1,
     );
-    final newDifficulty = _nextDifficulty(card.difficulty, rating.value);
 
-    switch (rating) {
-      case SRSRating.again:
-        // Lapse → relearning
-        final newStability = _stabilityAfterForgetting(
-          card.difficulty,
-          card.stability,
-          retrievability,
-        );
-        final relearningSteps = config.relearningSteps;
-        return card.copyWith(
-          cardPhase: CardPhase.relearning,
-          stability: newStability,
-          difficulty: newDifficulty,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(seconds: relearningSteps[0])),
-          scheduledDays: 0,
-          elapsedDays: elapsedDays,
-          lapses: card.lapses + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.hard:
-      case SRSRating.good:
-      case SRSRating.easy:
-        final double newStability;
-        if (isSameDay) {
-          newStability = _sameDayStability(card.stability, rating.value);
-        } else {
-          newStability = _stabilityAfterRecall(
-            card.difficulty,
-            card.stability,
-            retrievability,
-            rating,
-          );
-        }
-        final days = _nextInterval(
-          newStability,
-          config.desiredRetention,
-        ).round();
-        final clampedDays = max(1, min(days, config.maximumInterval));
-        final fuzzedDays = _maybeFuzz(clampedDays);
-        return card.copyWith(
-          cardPhase: CardPhase.review,
-          stability: newStability,
-          difficulty: newDifficulty,
-          dueDate: now.add(Duration(days: fuzzedDays)),
-          scheduledDays: fuzzedDays,
-          elapsedDays: elapsedDays,
-          reps: card.reps + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
+    if (card.cardPhase == CardPhase.review) {
+      return rating == SRSRating.again
+          ? _toStep(
+              reviewed.copyWith(lapses: card.lapses + 1),
+              CardPhase.relearning,
+              0,
+              config.relearningSteps[0],
+              now,
+            )
+          : _toReview(reviewed, now, fuzz: fuzz);
     }
+    return _reviewInSteps(reviewed, rating, now, fuzz: fuzz);
   }
 
-  SRSCardState _handleRelearning(
+  /// Updates stability and difficulty. Every phase does this on every review.
+  SRSCardState _updateMemory(
     SRSCardState card,
     SRSRating rating,
-    DateTime now,
+    int elapsedDays,
   ) {
-    final steps = config.relearningSteps;
-    final currentStep = card.learningStepIndex;
-
-    switch (rating) {
-      case SRSRating.again:
-        // Reset to first relearning step
-        return card.copyWith(
-          cardPhase: CardPhase.relearning,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(seconds: steps[0])),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.hard:
-        // Stay at current step
-        int interval;
-        if (currentStep < steps.length - 1) {
-          interval = ((steps[currentStep] + steps[currentStep + 1]) / 2)
-              .round();
-        } else {
-          interval = (steps[currentStep] * 1.5).round();
-        }
-        return card.copyWith(
-          cardPhase: CardPhase.relearning,
-          learningStepIndex: currentStep,
-          dueDate: now.add(Duration(seconds: interval)),
-          scheduledDays: 0,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.good:
-        // Graduate back to review
-        final days = _regraduateInterval(card);
-        return card.copyWith(
-          cardPhase: CardPhase.review,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(days: days)),
-          scheduledDays: days,
-          reps: card.reps + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
-
-      case SRSRating.easy:
-        // Graduate back to review with longer interval
-        final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
-        final days = max(config.easyInterval, fsrsDays.round());
-        final clampedDays = min(days, config.maximumInterval);
-        final fuzzedDays = _maybeFuzz(clampedDays);
-        return card.copyWith(
-          cardPhase: CardPhase.review,
-          learningStepIndex: 0,
-          dueDate: now.add(Duration(days: fuzzedDays)),
-          scheduledDays: fuzzedDays,
-          reps: card.reps + 1,
-          lastReview: now,
-          totalReviews: card.totalReviews + 1,
-        );
+    final s = card.stability;
+    final d = card.difficulty;
+    // Stored cards can lack memory state whatever their phase says.
+    if (card.cardPhase == CardPhase.newCard || s <= 0 || d <= 0) {
+      return card.copyWith(
+        stability: max(config.weights[rating.value - 1], _minStability),
+        difficulty: _initialDifficulty(rating.value).clamp(1.0, 10.0),
+      );
     }
+
+    final double stability;
+    if (elapsedDays < 1) {
+      stability = _sameDayStability(s, rating);
+    } else {
+      final r = _retrievability(elapsedDays.toDouble(), s);
+      stability = rating == SRSRating.again
+          ? _stabilityAfterForgetting(d, s, r)
+          : _stabilityAfterRecall(d, s, r, rating);
+    }
+    return card.copyWith(
+      stability: max(stability, _minStability),
+      difficulty: _nextDifficulty(d, rating.value),
+    );
+  }
+
+  /// Moves a new, learning or relearning card through its steps.
+  SRSCardState _reviewInSteps(
+    SRSCardState card,
+    SRSRating rating,
+    DateTime now, {
+    required bool fuzz,
+  }) {
+    final relearning = card.cardPhase == CardPhase.relearning;
+    final phase = relearning ? CardPhase.relearning : CardPhase.learning;
+    final steps = relearning ? config.relearningSteps : config.learningSteps;
+    final step = card.cardPhase == CardPhase.newCard
+        ? 0
+        : card.learningStepIndex;
+    final graduatingMinimum = relearning ? 1 : config.graduatingInterval;
+
+    if (rating == SRSRating.again) {
+      return _toStep(card, phase, 0, steps[0], now);
+    }
+    if (rating == SRSRating.easy) {
+      return _toReview(card, now, fuzz: fuzz, minimum: config.easyInterval);
+    }
+    // The configuration may now have fewer steps than when the card was stored.
+    if (step >= steps.length) {
+      return _toReview(card, now, fuzz: fuzz, minimum: graduatingMinimum);
+    }
+    if (rating == SRSRating.hard) {
+      final int seconds;
+      if (step > 0) {
+        seconds = steps[step];
+      } else if (steps.length == 1) {
+        seconds = (steps[0] * 1.5).round();
+      } else {
+        seconds = ((steps[0] + steps[1]) / 2).round();
+      }
+      return _toStep(card, phase, step, seconds, now);
+    }
+    if (step + 1 == steps.length) {
+      return _toReview(card, now, fuzz: fuzz, minimum: graduatingMinimum);
+    }
+    return _toStep(card, phase, step + 1, steps[step + 1], now);
+  }
+
+  SRSCardState _toStep(
+    SRSCardState card,
+    CardPhase phase,
+    int step,
+    int seconds,
+    DateTime now,
+  ) => card.copyWith(
+    cardPhase: phase,
+    learningStepIndex: step,
+    dueDate: now.add(Duration(seconds: seconds)),
+    scheduledDays: 0,
+  );
+
+  SRSCardState _toReview(
+    SRSCardState card,
+    DateTime now, {
+    required bool fuzz,
+    int minimum = 1,
+  }) {
+    var days = min(
+      max(_nextInterval(card.stability), minimum),
+      config.maximumInterval,
+    );
+    if (fuzz) days = _fuzz(days, minimum);
+    return card.copyWith(
+      cardPhase: CardPhase.review,
+      learningStepIndex: 0,
+      dueDate: now.add(Duration(days: days)),
+      scheduledDays: days,
+      reps: card.reps + 1,
+    );
   }
 
   // ---------------------------------------------------------------------------
   // FSRS-6 Core Math
   // ---------------------------------------------------------------------------
 
-  /// Initial stability S0(G) = max(w[G-1], 0.01)
-  double _initialStability(int grade) {
-    return max(config.weights[grade - 1], 0.01);
-  }
-
-  /// Initial difficulty D0(G) = w4 - e^(w5*(G-1)) + 1, clamped [1, 10]
+  /// Initial difficulty D0(G) = w4 - e^(w5*(G-1)) + 1, before clamping
   double _initialDifficulty(int grade) {
     final w = config.weights;
-    final d = w[4] - exp(w[5] * (grade - 1)) + 1;
-    return d.clamp(1.0, 10.0);
+    return w[4] - exp(w[5] * (grade - 1)) + 1;
   }
 
-  /// Next difficulty D' = w7*D0(4) + (1-w7)*(D - w6*(G-3)), clamped [1, 10]
+  /// Next difficulty, clamped [1, 10]:
+  /// dD  = -w6 * (G - 3)
+  /// D'  = D + dD * (10 - D) / 9       (linear damping)
+  /// D'' = w7 * D0(4) + (1 - w7) * D'  (mean reversion; D0(4) is not clamped)
   double _nextDifficulty(double d, int grade) {
     final w = config.weights;
-    final d0Rating4 = _initialDifficulty(4);
-    final newD = w[7] * d0Rating4 + (1 - w[7]) * (d - w[6] * (grade - 3));
-    return newD.clamp(1.0, 10.0);
+    final damped = d - w[6] * (grade - 3) * (10 - d) / 9;
+    final reverted = w[7] * _initialDifficulty(4) + (1 - w[7]) * damped;
+    return reverted.clamp(1.0, 10.0);
   }
 
   /// Retrievability R(t, S) = (1 + factor * t/S)^decay
-  double _retrievability(double elapsedDays, double stability) {
-    if (stability <= 0) return 0.0;
-    return pow(1 + _factor * elapsedDays / stability, _decay).toDouble();
-  }
+  double _retrievability(double elapsedDays, double stability) =>
+      pow(1 + _factor * elapsedDays / stability, _decay).toDouble();
 
-  /// Next interval I(r, S) = (S / factor) * (r^(1/decay) - 1)
-  double _nextInterval(double stability, double desiredRetention) {
-    if (stability <= 0) return 1.0;
-    final interval =
-        (stability / _factor) * (pow(desiredRetention, 1.0 / _decay) - 1);
-    return max(1.0, interval);
-  }
+  /// Next interval in whole days: I(r, S) = (S / factor) * (r^(1/decay) - 1)
+  int _nextInterval(double stability) =>
+      ((stability / _factor) * (pow(config.desiredRetention, 1.0 / _decay) - 1))
+          .round();
 
   /// Stability after successful recall:
   /// S'r = S * (e^w8 * (11-D) * S^(-w9) * (e^(w10*(1-R)) - 1) * modifier + 1)
   /// modifier: w15 for Hard, w16 for Easy, 1.0 for Good
   double _stabilityAfterRecall(double d, double s, double r, SRSRating rating) {
     final w = config.weights;
-    double modifier;
-    switch (rating) {
-      case SRSRating.hard:
-        modifier = w[15];
-      case SRSRating.easy:
-        modifier = w[16];
-      case SRSRating.good:
-        modifier = 1.0;
-      case SRSRating.again:
-        modifier = 1.0; // Should not be called for again
-    }
-    final newS =
-        s *
+    final modifier = switch (rating) {
+      SRSRating.hard => w[15],
+      SRSRating.easy => w[16],
+      _ => 1.0,
+    };
+    return s *
         (exp(w[8]) *
                 (11 - d) *
                 pow(s, -w[9]) *
                 (exp(w[10] * (1 - r)) - 1) *
                 modifier +
             1);
-    return max(0.01, newS);
   }
 
   /// Same-day stability (reviews < 1 day apart):
   /// S' = S * e^(w17 * (G - 3 + w18)) * S^(-w19)
-  double _sameDayStability(double s, int grade) {
+  /// Only Again may lower it.
+  double _sameDayStability(double s, SRSRating rating) {
     final w = config.weights;
-    final multiplier = exp(w[17] * (grade - 3 + w[18])) * pow(s, -w[19]);
-    // Ensure at least 1.0x multiplier for Good/Easy
-    return max(s, s * multiplier);
+    final multiplier = exp(w[17] * (rating.value - 3 + w[18])) * pow(s, -w[19]);
+    return s * (rating == SRSRating.again ? multiplier : max(multiplier, 1.0));
   }
 
   /// Stability after forgetting:
@@ -498,47 +303,31 @@ class FSRS6Algorithm implements SRSAlgorithm {
     final longTerm =
         w[11] * pow(d, -w[12]) * (pow(s + 1, w[13]) - 1) * exp(w[14] * (1 - r));
     final shortTerm = s / exp(w[17] * w[18]);
-    return max(0.01, min(longTerm, shortTerm));
-  }
-
-  // ---------------------------------------------------------------------------
-  // Graduation helpers
-  // ---------------------------------------------------------------------------
-
-  int _graduateInterval(SRSCardState card) {
-    // Use FSRS-calculated interval or graduating interval, whichever is larger
-    final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
-    return max(config.graduatingInterval, fsrsDays.round());
-  }
-
-  int _regraduateInterval(SRSCardState card) {
-    // After relearning, use FSRS stability to compute interval
-    final fsrsDays = _nextInterval(card.stability, config.desiredRetention);
-    return max(1, fsrsDays.round());
+    return min(longTerm, shortTerm);
   }
 
   // ---------------------------------------------------------------------------
   // Fuzzing
   // ---------------------------------------------------------------------------
 
-  /// Reference fuzzing formula:
-  /// delta = 1.0
-  /// if days >= 2.5:  delta += 0.15 * min(days, 7) - 2.5
-  /// if days >= 7:    delta += 0.1 * min(days, 20) - 7
-  /// if days >= 20:   delta += 0.05 * (days - 20)
-  int _maybeFuzz(int days) {
-    if (!config.enableFuzzing) return days;
-    final d = days.toDouble();
-    if (d < 2.5) return days;
+  /// Picks a whole day around [days], each with an equal chance. The spread is
+  /// one day, plus 15% of the part between 2.5 and 7 days, 10% of the part
+  /// between 7 and 20, and 5% of anything beyond. The result never drops below
+  /// [minimum], unless `maximumInterval` is lower still.
+  int _fuzz(int days, int minimum) {
+    if (days < 2.5) return days;
 
     var delta = 1.0;
-    if (d >= 2.5) delta += 0.15 * min(d, 7.0) - 2.5;
-    if (d >= 7.0) delta += 0.1 * min(d, 20.0) - 7.0;
-    if (d >= 20.0) delta += 0.05 * (d - 20.0);
+    for (final (start, end, factor) in const [
+      (2.5, 7.0, 0.15),
+      (7.0, 20.0, 0.1),
+      (20.0, double.infinity, 0.05),
+    ]) {
+      delta += factor * max(min(days.toDouble(), end) - start, 0.0);
+    }
 
-    final lower = (d - delta).round();
-    final upper = (d + delta).round();
-    if (upper <= lower) return days;
+    final upper = min((days + delta).round(), config.maximumInterval);
+    final lower = min(max(max(2, minimum), (days - delta).round()), upper);
     return lower + _random.nextInt(upper - lower + 1);
   }
 }

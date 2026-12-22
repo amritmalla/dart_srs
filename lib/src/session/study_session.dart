@@ -36,6 +36,7 @@ class StudySession {
   final CardStateStore _store;
   final RequeuingStrategy _requeueingStrategy;
   final ReviewLogger? _reviewLogger;
+  final DateTime Function() _clock;
 
   final Queue<SRSCardState> _queue = Queue();
   final Set<String> _reviewedCardIds = {};
@@ -47,17 +48,21 @@ class StudySession {
   bool _isSubmitting = false;
 
   /// Creates a [StudySession] with card identifiers, an algorithm, store, and strategies.
+  ///
+  /// [clock] defaults to [DateTime.now].
   StudySession({
     required List<String> cardIds,
     required SRSAlgorithm algorithm,
     required CardStateStore store,
     required RequeuingStrategy requeueingStrategy,
     ReviewLogger? reviewLogger,
+    DateTime Function()? clock,
   }) : _cardIds = cardIds,
        _algorithm = algorithm,
        _store = store,
        _requeueingStrategy = requeueingStrategy,
-       _reviewLogger = reviewLogger;
+       _reviewLogger = reviewLogger,
+       _clock = clock ?? DateTime.now;
 
   /// The current state of the session.
   SessionState get state => _state;
@@ -93,7 +98,7 @@ class StudySession {
       );
     }
     if (_cardIds.isEmpty) {
-      _startedAt = DateTime.now();
+      _startedAt = _clock();
       _stats = _stats.copyWith(startedAt: _startedAt, endedAt: _startedAt);
       _state = SessionState.completed;
       return;
@@ -109,7 +114,7 @@ class StudySession {
         reviewCount++;
       }
     }
-    _startedAt = DateTime.now();
+    _startedAt = _clock();
     _cardShownAt = _startedAt;
     _stats = _stats.copyWith(
       totalCards: cards.length,
@@ -139,7 +144,7 @@ class StudySession {
     _isSubmitting = true;
     try {
       final currentCard = _queue.removeFirst();
-      final now = DateTime.now();
+      final now = _clock();
       final cardTimeSeconds = _cardShownAt != null
           ? now.difference(_cardShownAt!).inSeconds
           : 0;
@@ -181,9 +186,9 @@ class StudySession {
       }
       if (_queue.isEmpty) {
         _state = SessionState.completed;
-        _stats = _stats.copyWith(endedAt: DateTime.now());
+        _stats = _stats.copyWith(endedAt: _clock());
       } else {
-        _cardShownAt = DateTime.now();
+        _cardShownAt = _clock();
       }
     } finally {
       _isSubmitting = false;
@@ -208,6 +213,6 @@ class StudySession {
       throw const SessionStateException('Can only resume a paused session.');
     }
     _state = SessionState.active;
-    _cardShownAt = DateTime.now();
+    _cardShownAt = _clock();
   }
 }
