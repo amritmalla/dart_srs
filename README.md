@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Pub Points](https://img.shields.io/pub/points/dart_srs.svg)](https://pub.dev/packages/dart_srs)
 
-A **pluggable spaced repetition (SRS) engine** for **Dart** (no Flutter SDK required). Use it from Flutter apps, servers, or CLI tools. It ships with an **FSRS-6**-style scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
+A **pluggable spaced repetition (SRS) engine** for **Dart** (no Flutter SDK required). Use it from Flutter apps, servers, or CLI tools. It ships with an **FSRS-6** scheduler, a classic **SM-2** scheduler, **study-type adapters** (flashcards, MCQ, typing, true/false), optional **review logging**, and a **study session** helper for linear review flows.
 
 The package is **storage-agnostic**: you implement `CardStateStore` (SQLite, Hive, REST, etc.) and plug it into `SRSEngine`.
 
@@ -26,7 +26,7 @@ This will add a line to your package's `pubspec.yaml` (and run `dart pub get`):
 
 ```yaml
 dependencies:
-  dart_srs: ^1.1.0
+  dart_srs: ^1.2.0
 ```
 
 Alternatively, you can depend on Git directly:
@@ -41,7 +41,7 @@ dependencies:
 
 ## Features
 
-- **`SRSAlgorithm`** — implement your own scheduler; **`FSRS6Algorithm`** is the built-in default with **`FSRS6Config`** (21 weights, learning/relearning steps, desired retention, fuzzing, etc.).
+- **`SRSAlgorithm`** — implement your own scheduler, or use **`FSRS6Algorithm`** with **`FSRS6Config`** (21 weights, learning/relearning steps, desired retention, fuzzing, etc.) or the classic **`SM2Algorithm`**. FSRS-6 is the recommended choice.
 - **`SRSEngine<T>`** — coordinates algorithm + **`StudyTypeAdapter<T>`** + **`CardStateStore`**; maps typed outcomes to **`SRSRating`** and persists **`SRSCardState`**.
 - **`StudySession`** — queue-based session with **`RequeuingStrategy`** (default requeues **Again** and some **Hard**/**Good** learning cases).
 - **Scheduling preview** — human-readable intervals for all four ratings (`SchedulingPreview`).
@@ -116,9 +116,9 @@ Ratings align with common SRS UIs: **`SRSRating.again`**, **`hard`**, **`good`**
 | Adapter | Outcome type | Notes |
 |---------|----------------|-------|
 | `FlashcardAdapter` | `FlashcardOutcome` | User picks the rating directly. |
-| `MCQAdapter` | `MCQOutcome` | Maps correctness + response time + option count to a rating. |
+| `MCQAdapter` | `MCQOutcome` | Maps correctness + response time + option count to a rating, Good at most unless `allowEasy` is set. |
 | `TypingAdapter` | `TypingOutcome` | Uses `TypingAccuracy` (exact / close / wrong). |
-| `TrueFalseAdapter` | `TrueFalseOutcome` | Similar heuristics to MCQ-style timing. |
+| `TrueFalseAdapter` | `TrueFalseOutcome` | Same rules as MCQ, with fixed time limits. |
 
 Implement **`StudyTypeAdapter<MyOutcome>`** for custom modalities.
 

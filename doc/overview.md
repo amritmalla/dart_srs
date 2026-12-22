@@ -2,7 +2,7 @@
 
 **dart_srs** is a **storage-agnostic** spaced repetition engine for **Dart**. You plug in:
 
-1. An **`SRSAlgorithm`** (built-in: **`FSRS6Algorithm`**)
+1. An **`SRSAlgorithm`** (built-in: **`FSRS6Algorithm`** and **`SM2Algorithm`**)
 2. A **`CardStateStore`** (your database or API)
 3. Optionally a **`StudyTypeAdapter<T>`** when you want typed outcomes from your UI mapped to **`SRSRating`**
 

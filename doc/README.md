@@ -13,6 +13,7 @@ Guides for using **dart_srs** in your project. The package is **plain Dart**: it
 | [Engine and session](engine-and-session.md) | `SRSEngine` vs `StudySession`, requeuing, review logging |
 | [Adapters](adapters.md) | Built-in study adapters, custom `StudyTypeAdapter` |
 | [FSRS-6 configuration](fsrs6-configuration.md) | `FSRS6Config`, optional custom `SRSAlgorithm`, time in tests |
+| [SM-2](sm2.md) | `SM2Algorithm`, storing ease, switching algorithms |
 | [Testing](testing.md) | `InMemoryCardStateStore`, `package:dart_srs/testing.dart` |
 | [Exceptions](exceptions.md) | Thrown types and when they appear |
 

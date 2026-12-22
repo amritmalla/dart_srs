@@ -1,6 +1,6 @@
 /// Pluggable spaced repetition (SRS) for Dart (Flutter-compatible, no Flutter SDK dependency).
 ///
-/// Exports [SRSEngine], [FSRS6Algorithm], [StudySession], adapters, models, and
+/// Exports [SRSEngine], [FSRS6Algorithm], [SM2Algorithm], [StudySession], adapters, models, and
 /// storage abstractions. For tests, use `package:dart_srs/testing.dart`.
 library;
 
@@ -13,6 +13,7 @@ export 'src/core/srs_rating.dart';
 export 'src/algorithms/fsrs6/fsrs6_algorithm.dart';
 export 'src/algorithms/fsrs6/fsrs6_config.dart';
 export 'src/algorithms/fsrs6/fsrs6_constants.dart';
+export 'src/algorithms/sm2/sm2_algorithm.dart';
 
 // Study Type Adapters
 export 'src/study_types/study_type_adapter.dart';

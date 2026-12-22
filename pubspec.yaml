@@ -1,8 +1,8 @@
 name: dart_srs
 description: >
-  Pluggable spaced repetition engine with FSRS-6 scheduling, study-type adapters,
+  Pluggable spaced repetition engine with FSRS-6 and SM-2 scheduling, study-type adapters,
   optional review logging, and session support. Storage-agnostic (bring your own CardStateStore).
-version: 1.1.0
+version: 1.2.0
 repository: https://github.com/amritmalla/dart_srs
 homepage: https://github.com/amritmalla/dart_srs#readme
 issue_tracker: https://github.com/amritmalla/dart_srs/issues

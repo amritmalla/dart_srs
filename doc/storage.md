@@ -31,7 +31,7 @@ If your product treats “due now” as inclusive of the exact instant, keep tha
 
 ## Metadata
 
-**`SRSCardState.metadata`** is an optional **`Map<String, dynamic>`** for app-only fields. The built-in FSRS algorithm **does not read** it. You own serialization and migration.
+**`SRSCardState.metadata`** is an optional **`Map<String, dynamic>`** for app-only fields. **`FSRS6Algorithm`** **does not read** it. **`SM2Algorithm`** keeps each card's ease there under **`sm2Ease`**, so save **`metadata`** if you use it ([SM-2](sm2.md)). You own serialization and migration.
 
 ## Tests and demos
 
