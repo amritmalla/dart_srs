@@ -1,3 +1,9 @@
+## 1.4.0
+
+- Added `TypedAnswerChecker`, which compares typed text with the accepted answers and returns the `TypingAccuracy` for a `TypingOutcome`. It allows for typos, accents, capital letters and punctuation. See [doc/adapters.md](doc/adapters.md).
+- Shortened the package description to fit pub.dev's limit.
+- Documentation: removed a broken link.
+
 ## 1.3.0
 
 Sessions, engines and review logs now support study modes such as MCQ and typing.
@@ -14,7 +20,7 @@ Sessions, engines and review logs now support study modes such as MCQ and typing
 - Learning steps are in seconds. The old docs wrongly said minutes, so check any custom steps.
 - If you store review logs, add a nullable `studyType` column to keep the study mode.
 
-To keep the old behaviour, pin `dart_srs: 1.0.1`.
+Upgrading is recommended, because 1.0.1 has the scheduling bugs listed under 1.1.0. If you need time to prepare, `dart_srs: 1.0.1` keeps you on that version for now.
 
 ### Changes in 1.3.0
 

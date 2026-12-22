@@ -26,6 +26,35 @@ final adapter = MixedAdapter()
 
 If two adapters accept the same outcome, the first one added is used. An outcome no adapter accepts throws an **`ArgumentError`** before anything is saved.
 
+## Checking typed answers
+
+**`TypedAnswerChecker`** works out the **`TypingAccuracy`** for you:
+
+```dart
+const checker = TypedAnswerChecker();
+
+final accuracy = checker.check(
+  'recieve',
+  accepted: ['receive'],
+  rejected: ['deceive'], // optional
+); // TypingAccuracy.close
+
+await session.submitOutcome(TypingOutcome(accuracy: accuracy));
+```
+
+| Result | When |
+|--------|------|
+| **`exact`** | Matches an accepted answer, ignoring capital letters, extra spaces and punctuation. A hyphen counts as a space. |
+| **`close`** | Only the accents differ, or there are few typos: none up to 4 characters, 1 up to 8, 2 in longer answers. |
+| **`wrong`** | Anything else, including any difference in numbers. |
+
+A typo is one letter added, removed or replaced, or two neighbouring letters swapped (Damerau-Levenshtein distance).
+
+- **Similar real words:** `effect` for `affect` looks like a typo, and **`close`** is rated Hard, which counts as remembering. Pass such words in **`rejected`**. They are then wrong, and so are misspellings closer to them than to the answer. It can be the whole deck, because accepted answers always win.
+- **Other wordings:** list synonyms, and forms such as `run` for `to run`, in **`accepted`**.
+- **Accents:** set **`accentMistakes`** to **`TypingAccuracy.exact`** to ignore them, or **`TypingAccuracy.wrong`** where they change the meaning, as in Spanish `ano` and `año`. This covers Latin letters.
+- **Typo limits:** pass **`allowedTypos`**, for example `allowedTypos: (length) => 0` to allow none.
+
 ## Custom adapter
 
 1. Define an immutable (or stable) outcome type **`T`** produced by your UI or service.

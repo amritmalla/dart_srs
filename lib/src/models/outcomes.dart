@@ -13,6 +13,8 @@ abstract interface class StudyOutcome {
 }
 
 /// The level of typing accuracy for a typing study session.
+///
+/// `TypedAnswerChecker` can work this out from the typed text.
 enum TypingAccuracy {
   /// The input exactly matched the correct answer.
   exact,
