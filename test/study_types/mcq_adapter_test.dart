@@ -17,7 +17,7 @@ void main() {
     test('correct + slow → hard', () {
       expect(
         adapter.mapOutcome(
-          MCQOutcome(isCorrect: true, responseTimeMs: 25000, optionsCount: 4),
+          MCQOutcome(isCorrect: true, responseTimeMs: 30000, optionsCount: 4),
         ),
         SRSRating.hard,
       );
@@ -30,19 +30,51 @@ void main() {
         SRSRating.good,
       );
     });
-    test('correct + fast → easy', () {
-      expect(
-        adapter.mapOutcome(
-          MCQOutcome(isCorrect: true, responseTimeMs: 3000, optionsCount: 4),
-        ),
-        SRSRating.easy,
+    test('correct is never better than good by default', () {
+      for (final options in [2, 4, 6]) {
+        for (final time in [0, 1000, 3000, 6999]) {
+          expect(
+            adapter.mapOutcome(
+              MCQOutcome(
+                isCorrect: true,
+                responseTimeMs: time,
+                optionsCount: options,
+              ),
+            ),
+            SRSRating.good,
+            reason: '$options options, $time ms',
+          );
+        }
+      }
+    });
+    test('allowEasy: correct + fast → easy', () {
+      SRSRating rate(int time) => const MCQAdapter(allowEasy: true).mapOutcome(
+        MCQOutcome(isCorrect: true, responseTimeMs: time, optionsCount: 4),
       );
+      expect(rate(6999), SRSRating.easy);
+      expect(rate(7000), SRSRating.good);
+    });
+    test('the hard limit grows with the number of options', () {
+      for (final (options, limit) in [(2, 24000), (4, 28000), (6, 32000)]) {
+        SRSRating rate(int time) => adapter.mapOutcome(
+          MCQOutcome(
+            isCorrect: true,
+            responseTimeMs: time,
+            optionsCount: options,
+          ),
+        );
+        expect(rate(limit), SRSRating.good, reason: '$options options');
+        expect(rate(limit + 1), SRSRating.hard, reason: '$options options');
+      }
     });
     test('custom averageResponseTimeMs changes thresholds', () {
-      final customAdapter = MCQAdapter(averageResponseTimeMs: 5000);
+      final customAdapter = MCQAdapter(
+        averageResponseTimeMs: 5000,
+        allowEasy: true,
+      );
       expect(
         customAdapter.mapOutcome(
-          MCQOutcome(isCorrect: true, responseTimeMs: 12000, optionsCount: 4),
+          MCQOutcome(isCorrect: true, responseTimeMs: 15000, optionsCount: 4),
         ),
         SRSRating.hard,
       );
@@ -57,6 +89,7 @@ void main() {
       final adapter2 = MCQAdapter(
         averageResponseTimeMs: 10000,
         optionsWeight: 0.1,
+        allowEasy: true,
       );
       expect(
         adapter2.mapOutcome(

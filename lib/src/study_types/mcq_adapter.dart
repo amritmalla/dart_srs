@@ -12,10 +12,17 @@ class MCQAdapter implements StudyTypeAdapter<MCQOutcome> {
   /// The factor weight applied based on options count to adjust response time thresholds.
   final double optionsWeight;
 
+  /// Whether a fast correct answer may be graded Easy. Defaults to `false`.
+  ///
+  /// Recognizing an answer is easier than recalling it, so by default a correct
+  /// answer is Good at most.
+  final bool allowEasy;
+
   /// Creates a constant [MCQAdapter] with adjustable response thresholds.
   const MCQAdapter({
     this.averageResponseTimeMs = 10000,
     this.optionsWeight = 0.1,
+    this.allowEasy = false,
   });
 
   @override
@@ -24,8 +31,8 @@ class MCQAdapter implements StudyTypeAdapter<MCQOutcome> {
     final effectiveAverage =
         averageResponseTimeMs * (1 + optionsWeight * outcome.optionsCount);
     final time = outcome.responseTimeMs;
-    if (time > averageResponseTimeMs * 2) return SRSRating.hard;
-    if (time < effectiveAverage * 0.5) return SRSRating.easy;
+    if (time > effectiveAverage * 2) return SRSRating.hard;
+    if (allowEasy && time < effectiveAverage * 0.5) return SRSRating.easy;
     return SRSRating.good;
   }
 }

@@ -7,9 +7,9 @@
 | Adapter | Outcome type | Behavior (summary) |
 |---------|--------------|---------------------|
 | **`FlashcardAdapter`** | **`FlashcardOutcome`** | User (or caller) supplies the rating directly. |
-| **`MCQAdapter`** | **`MCQOutcome`** | Uses correctness, response time, and option count heuristics. |
+| **`MCQAdapter`** | **`MCQOutcome`** | Wrong is Again, slow is Hard, otherwise Good. The Hard limit grows with the option count. **`allowEasy: true`** also rates fast answers Easy. |
 | **`TypingAdapter`** | **`TypingOutcome`** | Maps **`TypingAccuracy`** (`exact`, `close`, `wrong`). |
-| **`TrueFalseAdapter`** | **`TrueFalseOutcome`** | Similar timing-style heuristics to MCQ. |
+| **`TrueFalseAdapter`** | **`TrueFalseOutcome`** | Same rules as MCQ, with fixed time limits. |
 
 Outcome types live in **`package:dart_srs/dart_srs.dart`** (see **`outcomes.dart`**).
 

@@ -75,6 +75,23 @@ void main() {
       );
     });
 
+    test('good requeues relearning at any step', () {
+      for (final step in [0, 1, 2]) {
+        expect(
+          strategy.shouldRequeue(
+            SRSCardState(
+              cardId: 'c',
+              cardPhase: CardPhase.relearning,
+              learningStepIndex: step,
+            ),
+            SRSRating.good,
+          ),
+          true,
+          reason: 'step $step',
+        );
+      }
+    });
+
     test('good does not requeue review', () {
       expect(
         strategy.shouldRequeue(
