@@ -40,6 +40,9 @@ export 'src/session/requeuing_strategy.dart';
 export 'src/storage/card_state_store.dart';
 export 'src/storage/review_logger.dart';
 
+// Statistics
+export 'src/stats/review_stats.dart';
+
 // Utils
 export 'src/utils/interval_formatter.dart';
 
