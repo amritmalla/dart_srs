@@ -36,3 +36,19 @@ If your product treats “due now” as inclusive of the exact instant, keep tha
 ## Tests and demos
 
 For unit tests, use **`InMemoryCardStateStore`** from **`package:dart_srs/testing.dart`**. See [Testing](testing.md).
+
+## Saving as JSON
+
+**`SRSCardState`** and **`ReviewLog`** convert to and from JSON:
+
+```dart
+final text = jsonEncode(card.toJson());
+final card = SRSCardState.fromJson(jsonDecode(text));
+```
+
+- Phases and ratings are saved by name, such as `review` or `good`, and dates as UTC text. These names will not change.
+- Every field is included. Values in **`metadata`** must be JSON-compatible.
+- Unknown fields are ignored. For cards, missing fields get their defaults, except **`cardId`**, **`cardPhase`** and **`dueDate`**. For logs, only **`responseTimeMs`** and **`studyType`** may be missing.
+- Missing required fields and invalid values throw a **`FormatException`** that names the field.
+
+Restored dates are in UTC. Call **`toLocal()`** to display them.
