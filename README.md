@@ -45,6 +45,7 @@ dependencies:
 - **`SRSEngine<T>`** — coordinates algorithm + **`StudyTypeAdapter<T>`** + **`CardStateStore`**; maps typed outcomes to **`SRSRating`** and persists **`SRSCardState`**.
 - **`StudySession`** — queue-based session with **`RequeuingStrategy`** (default requeues **Again** and some **Hard**/**Good** learning cases).
 - **Scheduling preview** — human-readable intervals for all four ratings (`SchedulingPreview`).
+- **JSON** — `toJson` and `fromJson` on **`SRSCardState`** and **`ReviewLog`** for saving and syncing.
 - **Optional `ReviewLogger`** — audit trail via **`ReviewLog`** (failures go to an optional **`onLogError`**, so reviews still complete).
 - **Testing** — import `package:dart_srs/testing.dart` for **`InMemoryCardStateStore`**.
 

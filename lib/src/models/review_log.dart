@@ -1,4 +1,5 @@
 import '../core/srs_rating.dart';
+import '../utils/json_reader.dart';
 import 'outcomes.dart';
 
 /// An audit trail log entry capturing the changes made by a single card review.
@@ -58,6 +59,47 @@ class ReviewLog {
     this.responseTimeMs,
     this.studyType,
   });
+
+  /// Restores a log saved with [toJson].
+  ///
+  /// Dates are returned in UTC and unknown fields are ignored. Throws a
+  /// [FormatException] if a value is invalid, or if any field is missing except
+  /// `responseTimeMs` and `studyType`.
+  factory ReviewLog.fromJson(Map<String, dynamic> json) {
+    final reader = JsonReader(json);
+    return ReviewLog(
+      cardId: reader.string('cardId'),
+      rating: reader.enumValue('rating', SRSRating.values),
+      reviewedAt: reader.date('reviewedAt'),
+      previousStability: reader.number('previousStability'),
+      previousDifficulty: reader.number('previousDifficulty'),
+      previousPhase: reader.enumValue('previousPhase', CardPhase.values),
+      newStability: reader.number('newStability'),
+      newDifficulty: reader.number('newDifficulty'),
+      newPhase: reader.enumValue('newPhase', CardPhase.values),
+      newScheduledDays: reader.integer('newScheduledDays'),
+      responseTimeMs: reader.optionalInteger('responseTimeMs'),
+      studyType: reader.optionalString('studyType'),
+    );
+  }
+
+  /// Converts the log to a map for `jsonEncode`.
+  ///
+  /// Dates are written in UTC, and ratings and phases by name.
+  Map<String, dynamic> toJson() => {
+    'cardId': cardId,
+    'rating': rating.name,
+    'reviewedAt': reviewedAt.toUtc().toIso8601String(),
+    'previousStability': previousStability,
+    'previousDifficulty': previousDifficulty,
+    'previousPhase': previousPhase.name,
+    'newStability': newStability,
+    'newDifficulty': newDifficulty,
+    'newPhase': newPhase.name,
+    'newScheduledDays': newScheduledDays,
+    'responseTimeMs': responseTimeMs,
+    'studyType': studyType,
+  };
 
   @override
   bool operator ==(Object other) =>

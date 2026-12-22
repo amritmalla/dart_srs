@@ -1,5 +1,6 @@
 import '../core/srs_rating.dart';
 import '../utils/deep_equals.dart';
+import '../utils/json_reader.dart';
 
 /// Represents the scheduling state of a single card in the spaced repetition system.
 ///
@@ -61,6 +62,50 @@ class SRSCardState {
     this.learningStepIndex = 0,
     this.metadata,
   }) : dueDate = dueDate ?? DateTime.now();
+
+  /// Restores a card saved with [toJson].
+  ///
+  /// Dates are returned in UTC. Unknown fields are ignored, and other missing
+  /// fields get their defaults, but `cardId`, `cardPhase` and `dueDate` are
+  /// required. Throws a [FormatException] if one is missing or a value is invalid.
+  factory SRSCardState.fromJson(Map<String, dynamic> json) {
+    final reader = JsonReader(json);
+    return SRSCardState(
+      cardId: reader.string('cardId'),
+      stability: reader.number('stability', 0),
+      difficulty: reader.number('difficulty', 0),
+      cardPhase: reader.enumValue('cardPhase', CardPhase.values),
+      dueDate: reader.date('dueDate'),
+      lastReview: reader.optionalDate('lastReview'),
+      elapsedDays: reader.integer('elapsedDays', 0),
+      scheduledDays: reader.integer('scheduledDays', 0),
+      reps: reader.integer('reps', 0),
+      lapses: reader.integer('lapses', 0),
+      totalReviews: reader.integer('totalReviews', 0),
+      learningStepIndex: reader.integer('learningStepIndex', 0),
+      metadata: reader.optionalMap('metadata'),
+    );
+  }
+
+  /// Converts the card to a map for `jsonEncode`.
+  ///
+  /// Dates are written in UTC and the phase by name. [metadata] is included as it
+  /// is, so its values must be JSON-compatible.
+  Map<String, dynamic> toJson() => {
+    'cardId': cardId,
+    'stability': stability,
+    'difficulty': difficulty,
+    'cardPhase': cardPhase.name,
+    'dueDate': dueDate.toUtc().toIso8601String(),
+    'lastReview': lastReview?.toUtc().toIso8601String(),
+    'elapsedDays': elapsedDays,
+    'scheduledDays': scheduledDays,
+    'reps': reps,
+    'lapses': lapses,
+    'totalReviews': totalReviews,
+    'learningStepIndex': learningStepIndex,
+    'metadata': metadata,
+  };
 
   /// Whether the card is due now, by the device's clock.
   bool get isDue => isDueAt(DateTime.now());
