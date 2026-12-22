@@ -4,12 +4,14 @@ import '../algorithms/fsrs6/fsrs6_algorithm.dart';
 import '../core/srs_algorithm.dart';
 import '../core/srs_rating.dart';
 import '../exceptions/srs_exceptions.dart';
+import '../models/outcomes.dart';
 import '../models/review_log.dart';
 import '../models/session_result.dart';
 import '../models/session_stats.dart';
 import '../models/srs_card_state.dart';
 import '../storage/card_state_store.dart';
 import '../storage/review_logger.dart';
+import '../study_types/study_type_adapter.dart';
 import 'requeuing_strategy.dart';
 
 /// The states of a study session.
@@ -30,13 +32,14 @@ enum SessionState {
 /// A stateful helper managing linear card review flows in a study session.
 ///
 /// It handles card queuing, timings, requeuing policies, logs, and accumulates
-/// live statistics until completion.
-class StudySession {
+/// live statistics until completion. [T] is the outcome type its adapter accepts.
+class StudySession<T> {
   final List<String> _cardIds;
   final SRSAlgorithm _algorithm;
   final CardStateStore _store;
   final RequeuingStrategy _requeueingStrategy;
   final ReviewLogger? _reviewLogger;
+  final StudyTypeAdapter<T>? _adapter;
   final DateTime Function() _clock;
 
   final Queue<SRSCardState> _queue = Queue();
@@ -50,19 +53,22 @@ class StudySession {
 
   /// Creates a [StudySession] with card identifiers, an algorithm, store, and strategies.
   ///
-  /// [clock] defaults to [DateTime.now].
+  /// [adapter] is needed only for [submitOutcome]. [clock] defaults to
+  /// [DateTime.now].
   StudySession({
     required List<String> cardIds,
     required SRSAlgorithm algorithm,
     required CardStateStore store,
     required RequeuingStrategy requeueingStrategy,
     ReviewLogger? reviewLogger,
+    StudyTypeAdapter<T>? adapter,
     DateTime Function()? clock,
   }) : _cardIds = cardIds,
        _algorithm = algorithm,
        _store = store,
        _requeueingStrategy = requeueingStrategy,
        _reviewLogger = reviewLogger,
+       _adapter = adapter,
        _clock = clock ?? DateTime.now;
 
   /// The current state of the session.
@@ -130,7 +136,32 @@ class StudySession {
   ///
   /// Requeues the card if dictated by the [RequeuingStrategy].
   /// Throws [SessionStateException] if the session is not active.
+  /// If saving fails, the card stays current so the review can be retried.
   Future<void> submitReview(SRSRating rating) async {
+    _checkActive();
+    await _submit(rating);
+  }
+
+  /// Rates [outcome] with the session's adapter, then submits it like [submitReview].
+  ///
+  /// The log records the outcome's study type and response time when it is a
+  /// [StudyOutcome]. Without a response time, the session's own timer is used.
+  /// Throws [SessionStateException] if the session is not active or has no adapter.
+  Future<void> submitOutcome(T outcome) async {
+    _checkActive();
+    final adapter = _adapter;
+    if (adapter == null) {
+      throw const SessionStateException(
+        'Session needs an adapter to submit outcomes.',
+      );
+    }
+    await _submit(
+      adapter.mapOutcome(outcome),
+      outcome is StudyOutcome ? outcome : null,
+    );
+  }
+
+  void _checkActive() {
     if (_state == SessionState.completed) {
       throw const SessionStateException(
         'Cannot submit review on a completed session.',
@@ -141,10 +172,13 @@ class StudySession {
         'Session must be active to submit reviews.',
       );
     }
+  }
+
+  Future<void> _submit(SRSRating rating, [StudyOutcome? outcome]) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
     try {
-      final currentCard = _queue.removeFirst();
+      final currentCard = _queue.first;
       final now = _clock();
       final cardTime = _cardShownAt != null
           ? now.difference(_cardShownAt!)
@@ -155,6 +189,7 @@ class StudySession {
         rating: rating,
       );
       await _store.saveCardState(updatedState);
+      _queue.removeFirst();
       final logger = _reviewLogger;
       if (logger != null) {
         final log = ReviewLog(
@@ -168,7 +203,8 @@ class StudySession {
           newDifficulty: updatedState.difficulty,
           newPhase: updatedState.cardPhase,
           newScheduledDays: updatedState.scheduledDays,
-          responseTimeMs: cardTime.inMilliseconds,
+          responseTimeMs: outcome?.responseTimeMs ?? cardTime.inMilliseconds,
+          studyType: outcome?.studyType,
         );
         try {
           await logger.logReview(log);

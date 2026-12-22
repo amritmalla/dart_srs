@@ -1,3 +1,24 @@
+## 1.3.0
+
+Sessions, engines and review logs now support study modes such as MCQ and typing.
+
+Added:
+
+- `StudySession.submitOutcome` takes an answer, such as an `MCQOutcome`, and rates it with the engine's adapter. `submitReview` still takes a rating.
+- `MixedAdapter` lets one engine or session handle several study modes.
+- `ReviewLog.studyType` records the study mode: `flashcard`, `mcq`, `typing`, `trueFalse` or your own name. Add a nullable column if you store logs and want to keep it.
+- `StudyOutcome`, an interface that gives a custom outcome a study mode and response time in logs.
+- Optional `responseTimeMs` on `FlashcardOutcome`.
+
+Changed:
+
+- `SRSEngine.reviewCard` now logs the outcome's response time. It was always `null` before.
+- `StudySession` is now `StudySession<T>`, and the built-in outcomes implement `StudyOutcome`. Only code that implements these classes itself needs updating.
+
+Fixed:
+
+- If saving a card fails during a `StudySession`, the card now stays current so it can be retried. It used to be dropped, which could leave the session stuck.
+
 ## 1.2.0
 
 - Added `SM2Algorithm`, the classic SM-2 scheduler, as an alternative to `FSRS6Algorithm`. It keeps each card's ease in `SRSCardState.metadata`, so your store must save `metadata` to use it. See [doc/sm2.md](doc/sm2.md).
