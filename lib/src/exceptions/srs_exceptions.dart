@@ -40,7 +40,7 @@ class SessionStateException implements Exception {
   String toString() => 'SessionStateException: $message';
 }
 
-/// Exception thrown when FSRS-6 config parameters fall outside valid boundary ranges.
+/// Exception thrown when algorithm settings fall outside valid boundary ranges.
 class InvalidConfigurationException implements Exception {
   /// The descriptive error message.
   final String message;

@@ -1,3 +1,7 @@
+## 1.2.0
+
+- Added `SM2Algorithm`, the classic SM-2 scheduler, as an alternative to `FSRS6Algorithm`. It keeps each card's ease in `SRSCardState.metadata`, so your store must save `metadata` to use it. See [doc/sm2.md](doc/sm2.md).
+
 ## 1.1.0
 
 **Schedules change in this release.** `FSRS6Algorithm` now matches the official py-fsrs 6.3.4, verified over 1,512 reference reviews. Stored card states stay valid; new intervals apply from each card's next review.
